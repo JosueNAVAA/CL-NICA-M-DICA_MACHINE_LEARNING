@@ -1,0 +1,304 @@
+{% extends "base.html" %}
+
+{% block title %}Análisis de Productividad Médica | PROYECTOIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    .metric-container { background-color: #f8fafc; min-height: 100vh; padding: 1.5rem; }
+    .filter-toolbar { background: white; border-radius: 12px; border: 1px solid #e2e8f0; padding: 1.25rem; margin-bottom: 2rem; }
+    .table-ranking thead th {
+        background-color: #f1f5f9;
+        text-transform: uppercase;
+        font-size: 0.7rem;
+        letter-spacing: 0.05em;
+        color: #475569;
+        border: none;
+        padding: 12px;
+    }
+    .table-ranking tbody td { vertical-align: middle; padding: 1rem; border-bottom: 1px solid #f1f5f9; }
+    .efficiency-progress { height: 6px; border-radius: 10px; background-color: #e2e8f0; overflow: hidden; width: 100px; }
+    .summary-card { border: none; border-radius: 12px; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.1); background: white;}
+    .border-left-indicator { border-left: 4px solid #3b82f6 !important; }
+    .avatar-initals {
+        width: 35px; height: 35px; background: #e0e7ff; color: #4338ca;
+        display: flex; align-items: center; justify-content: center;
+        border-radius: 8px; font-weight: 700; font-size: 0.8rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="metric-container">
+    <div class="d-flex justify-content-between align-items-end mb-4">
+        <div>
+            <h2 class="fw-bold text-dark mb-0">Productividad del Personal Médico</h2>
+            <p class="text-muted small mb-0">Análisis de rendimiento y cumplimiento de objetivos clínicos.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-secondary btn-sm px-3" onclick="exportarReporte()">
+                <i class="bi bi-file-earmark-excel me-2"></i>Exportar
+            </button>
+            <button class="btn btn-primary btn-sm px-3" onclick="window.location.reload()">
+                <i class="bi bi-arrow-clockwise"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="filter-toolbar shadow-sm">
+        <form id="filtrosForm" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label small fw-bold text-muted text-uppercase">Rango</label>
+                <select class="form-select form-select-sm" id="rango" name="rango">
+                    <option value="Últimos 7 días">Últimos 7 días</option>
+                    <option value="Últimos 30 días" selected>Últimos 30 días</option>
+                    <option value="Últimos 60 días">Últimos 60 días</option>
+                    <option value="Últimos 90 días">Últimos 90 días</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-bold text-muted text-uppercase">Especialidad</label>
+                <select class="form-select form-select-sm" id="especialidad" name="especialidad">
+                    <option value="Todas las unidades">Todas las unidades</option>
+                    {% set especialidades_procesadas = [] %}
+                    {% for med in medicos_data %}
+                        {% if med.especialidad not in especialidades_procesadas %}
+                            <option value="{{ med.especialidad }}">{{ med.especialidad }}</option>
+                            {% set _ = especialidades_procesadas.append(med.especialidad) %}
+                        {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-bold text-muted text-uppercase">Ordenar</label>
+                <select class="form-select form-select-sm" id="ordenar" name="ordenar">
+                    <option value="Eficiencia">Eficiencia</option>
+                    <option value="Citas">Total Citas</option>
+                    <option value="No-Show">No-Show Rate</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="button" class="btn btn-dark btn-sm w-100 fw-bold" onclick="aplicarFiltros()">
+                    <i class="fas fa-filter me-2"></i>FILTRAR
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card summary-card border-left-indicator h-100">
+                <div class="card-body">
+                    <div class="text-muted small fw-bold text-uppercase mb-2">Promedio de Eficiencia</div>
+                    <div class="d-flex align-items-center">
+                        <h3 class="fw-bold mb-0 me-3" id="promedioEficiencia">
+                            {% if medicos_data %}
+                                {{ (medicos_data|sum(attribute='eficiencia') / medicos_data|length)|round(1) }}%
+                            {% else %}0%{% endif %}
+                        </h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-ranking table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-4">#</th>
+                        <th>Médico</th>
+                        <th>Especialidad</th>
+                        <th class="text-center">Citas</th>
+                        <th>Eficiencia</th>
+                        <th class="text-end pe-4">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaMedicos">
+                    {% if medicos_data %}
+                        {% for medico in medicos_data %}
+                        <tr>
+                            <td class="ps-4"><span class="fw-bold text-muted small">{{ loop.index }}</span></td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="avatar-initals me-3">{{ medico.nombre[:1] }}</div>
+                                    <div class="fw-bold">{{ medico.nombre }}</div>
+                                </div>
+                            </td>
+                            <td><span class="badge rounded-pill bg-light text-primary border px-3 small">{{ medico.especialidad }}</span></td>
+                            <td class="text-center">{{ medico.total_citas }}</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="efficiency-progress">
+                                        <div class="progress-bar {% if medico.eficiencia >= 90 %}bg-success{% elif medico.eficiencia >= 70 %}bg-primary{% else %}bg-danger{% endif %}"
+                                             style="width:{{ medico.eficiencia }}%"></div>
+                                    </div>
+                                    <span class="small fw-bold">{{ medico.eficiencia }}%</span>
+                                </div>
+                            </td>
+                            <td class="text-end pe-4">
+                                <button class="btn btn-light btn-sm border" onclick="verDetalleMedico('{{ medico.nombre }}')">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr><td colspan="6" class="text-center py-4">No hay datos disponibles.</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="detalleMedicoModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="modalMedicoNombre">Detalle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="detalleMedicoContenido"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/realtime_dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/realtime_dashboard.js') }}"></script>
+<script>
+let dashboardRT = null;
+
+// Instanciar sistema de tiempo real
+document.addEventListener('DOMContentLoaded', () => {
+    dashboardRT = new DashboardRealtime({ intervalo: 20000 });
+
+    // Aplicar filtros cuando cambian
+    document.getElementById('rango').addEventListener('change', aplicarFiltros);
+    document.getElementById('especialidad').addEventListener('change', aplicarFiltros);
+    document.getElementById('ordenar').addEventListener('change', aplicarFiltros);
+
+    // Cargar datos iniciales
+    aplicarFiltros();
+});
+
+// Aplicar filtros y actualizar tabla
+async function aplicarFiltros() {
+    try {
+        const rango = document.getElementById('rango').value;
+        const especialidad = document.getElementById('especialidad').value;
+        const ordenar = document.getElementById('ordenar').value;
+
+        const params = new URLSearchParams({
+            rango: rango,
+            especialidad: especialidad,
+            ordenar: ordenar
+        });
+
+        const response = await fetch(`/reportes/api/eficiencia-filtrado?${params.toString()}`);
+        const data = await response.json();
+
+        if (data.success) {
+            // Actualizar promedio de eficiencia
+            const promedioEl = document.getElementById('promedioEficiencia');
+            if (promedioEl) {
+                promedioEl.textContent = data.promedio_eficiencia + '%';
+            }
+
+            // Actualizar tabla con animación
+            cargarMedicos(data.medicos);
+
+            // Mostrar notificación silenciosa
+            console.log(`Dashboard actualizado: ${data.medicos.length} médicos`);
+        }
+    } catch (error) {
+        console.error('Error al aplicar filtros:', error);
+    }
+}
+
+// Cargar datos en tabla con animación
+function cargarMedicos(medicos) {
+    const tbody = document.getElementById('tablaMedicos');
+    if (!tbody) return;
+
+    tbody.innerHTML = '';
+    
+    if (!medicos || medicos.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4">No hay datos disponibles.</td></tr>';
+        return;
+    }
+
+    medicos.forEach((medico, index) => {
+        const color = medico.eficiencia >= 90 ? 'success' : medico.eficiencia >= 70 ? 'primary' : 'danger';
+        const iniciales = medico.nombre.split(' ').map(p => p[0]).join('');
+        
+        const fila = `
+            <tr style="animation: slideIn 0.3s ease ${index * 50}ms;">
+                <td class="ps-4 text-muted">#${index + 1}</td>
+                <td>
+                    <div class="d-flex align-items-center">
+                        <div class="avatar-initals me-3">${iniciales}</div>
+                        <div class="fw-bold">${medico.nombre}</div>
+                    </div>
+                </td>
+                <td><span class="badge rounded-pill bg-light text-primary border px-3 small">${medico.especialidad}</span></td>
+                <td class="text-center"><strong>${medico.total_citas}</strong></td>
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="efficiency-progress">
+                            <div class="progress-bar bg-${color}" style="width:${medico.eficiencia}%"></div>
+                        </div>
+                        <span class="small fw-bold">${medico.eficiencia}%</span>
+                    </div>
+                </td>
+                <td class="text-end pe-4">
+                    <button class="btn btn-light btn-sm border" onclick="verDetalleMedico('${medico.nombre}', ${medico.eficiencia}, ${medico.no_show_rate})">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+        tbody.innerHTML += fila;
+    });
+}
+
+// Detalle médico
+function verDetalleMedico(nombre, eficiencia, noshow) {
+    document.getElementById('modalMedicoNombre').textContent = nombre;
+    document.getElementById('detalleMedicoContenido').innerHTML = `
+        <div class="row g-3">
+            <div class="col-6">
+                <p class="text-muted small mb-2">Eficiencia</p>
+                <h4 class="fw-bold text-primary">${eficiencia}%</h4>
+            </div>
+            <div class="col-6">
+                <p class="text-muted small mb-2">No-Show</p>
+                <h4 class="fw-bold text-danger">${noshow}%</h4>
+            </div>
+        </div>
+        <div class="alert alert-info mt-3">
+            <i class="bi bi-info-circle me-2"></i>
+            Análisis detallado del médico disponible.
+        </div>
+    `;
+    const modal = new bootstrap.Modal(document.getElementById('detalleMedicoModal'));
+    modal.show();
+}
+
+// Exportar
+function exportarReporte() {
+    const rango = document.getElementById('rango').value;
+    const especialidad = document.getElementById('especialidad').value;
+    
+    const params = new URLSearchParams({
+        rango: rango,
+        especialidad: especialidad,
+        tipo: 'eficiencia'
+    });
+    
+    window.open(`/reportes/exportar/csv?${params.toString()}`, '_blank');
+}
+</script>
+{% endblock %}

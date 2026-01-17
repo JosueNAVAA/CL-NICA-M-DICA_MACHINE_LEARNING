@@ -1,0 +1,186 @@
+/* medical_theme.css - Versión Profesional SaaS Médico */
+
+:root {
+    /* Paleta Clínica Profesional */
+    --primary-color: #1e40af;    /* Azul Marino Médico */
+    --primary-light: #eff6ff;   /* Fondo azul muy suave */
+    --secondary-color: #10b981;  /* Verde Salud */
+    --danger-color: #ef4444;     /* Rojo Alerta */
+    --warning-color: #f59e0b;    /* Ámbar */
+    --dark-color: #1e293b;       /* Gris Slate oscuro para texto */
+    --light-color: #f8fafc;      /* Fondo general */
+    --border-color: #e2e8f0;     /* Gris de bordes sutiles */
+    --card-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+}
+
+body {
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    background-color: var(--light-color);
+    color: var(--dark-color);
+    line-height: 1.5;
+}
+
+/* --- Navbar Moderna --- */
+.navbar {
+    background-color: #ffffff !important;
+    border-bottom: 1px solid var(--border-color);
+    padding: 0.75rem 1.5rem;
+}
+
+.navbar-brand {
+    color: var(--primary-color) !important;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    font-size: 1.4rem;
+}
+
+.navbar-nav .nav-link {
+    color: #64748b !important;
+    font-weight: 500;
+    padding: 0.5rem 1rem !important;
+    transition: color 0.2s;
+}
+
+.navbar-nav .nav-link:hover, .navbar-nav .nav-link.active {
+    color: var(--primary-color) !important;
+}
+
+/* --- Sidebar y Navegación Lateral --- */
+.card-header {
+    background-color: #fff !important;
+    border-bottom: 1px solid var(--border-color) !important;
+    padding: 1rem 1.25rem;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
+}
+
+.nav-pills .nav-link {
+    color: #475569;
+    font-weight: 500;
+    border-radius: 8px;
+    margin-bottom: 4px;
+    transition: all 0.2s;
+}
+
+.nav-pills .nav-link:hover {
+    background-color: var(--primary-light);
+    color: var(--primary-color);
+}
+
+.nav-pills .nav-link.active {
+    background-color: var(--primary-color);
+    box-shadow: 0 4px 6px -1px rgba(30, 64, 175, 0.2);
+}
+
+/* --- Tarjetas (Cards) --- */
+.card {
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: var(--card-shadow);
+    transition: transform 0.2s, box-shadow 0.2s;
+    overflow: hidden;
+}
+
+.card:hover {
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+/* --- Stats Cards Mejoradas --- */
+.stats-card {
+    border: none;
+    position: relative;
+    padding: 1.5rem;
+    overflow: hidden;
+    z-index: 1;
+}
+
+.stats-card::after {
+    content: "";
+    position: absolute;
+    top: -10%;
+    right: -10%;
+    width: 100px;
+    height: 100px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 50%;
+    z-index: -1;
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 800;
+    margin-bottom: 0;
+}
+
+.stat-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    opacity: 0.9;
+    text-transform: uppercase;
+}
+
+/* --- Badges Profesionales --- */
+.badge-urgencia, .badge-estado {
+    padding: 0.4em 0.8em;
+    font-weight: 600;
+    border-radius: 6px;
+    text-transform: capitalize;
+}
+
+.bg-urgencia-rojo { background-color: #fee2e2; color: #b91c1c; }
+.bg-urgencia-amarillo { background-color: #fef3c7; color: #b45309; }
+.bg-urgencia-verde { background-color: #d1fae5; color: #047857; }
+
+/* --- Tablas --- */
+.table {
+    border-collapse: separate;
+    border-spacing: 0 8px;
+}
+
+.table thead th {
+    background-color: var(--light-color);
+    border: none;
+    color: #64748b;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+}
+
+.table tbody tr {
+    background-color: #fff;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    border-radius: 8px;
+}
+
+.table tbody td {
+    padding: 1rem;
+    vertical-align: middle;
+    border: none;
+}
+
+/* --- Botones --- */
+.btn {
+    border-radius: 8px;
+    font-weight: 600;
+    padding: 0.6rem 1.25rem;
+    transition: all 0.2s;
+}
+
+.btn-primary {
+    background-color: var(--primary-color);
+    border: none;
+}
+
+.btn-primary:hover {
+    background-color: #1e3a8a;
+    transform: translateY(-1px);
+}
+
+/* --- Footer --- */
+footer {
+    background-color: #fff !important;
+    border-top: 1px solid var(--border-color);
+    padding: 2rem 0 !important;
+    color: #64748b;
+}

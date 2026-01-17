@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}PROYECTOIA | Clinical Intelligence{% endblock %}</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --sidebar-width: 280px;
+            --brand-primary: #2563eb;
+            --brand-dark: #0f172a;
+            --bg-surface: #f1f5f9;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-surface);
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+
+        /* Sidebar Moderno */
+        .sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            position: fixed;
+            background: var(--brand-dark);
+            color: white;
+            z-index: 1000;
+            transition: all 0.3s;
+        }
+
+        .sidebar-brand {
+            padding: 2rem 1.5rem;
+            font-weight: 700;
+            font-size: 1.25rem;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .nav-section {
+            padding: 1.5rem 0.75rem;
+        }
+
+        .nav-label {
+            color: #64748b;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 0 0.75rem 0.75rem;
+            letter-spacing: 0.05em;
+        }
+
+        .nav-link {
+            color: #94a3b8;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s;
+            margin-bottom: 4px;
+        }
+
+        .nav-link:hover {
+            color: white;
+            background: rgba(255,255,255,0.05);
+        }
+
+        .nav-link.active {
+            color: white;
+            background: var(--brand-primary);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+        }
+
+        /* Main Wrapper */
+        .wrapper {
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header / Topbar */
+        .topbar {
+            height: 70px;
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 900;
+        }
+
+        .content-area {
+            padding: 2rem;
+            flex: 1;
+        }
+
+        /* Componentes Estilizados */
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .alert {
+            border: none;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        /* Badges de Triaje */
+        .triage-rojo { background-color: #ef4444; color: white; }
+        .triage-amarillo { background-color: #f59e0b; color: white; }
+        .triage-verde { background-color: #10b981; color: white; }
+
+        @media (max-width: 992px) {
+            .sidebar { transform: translateX(-100%); }
+            .wrapper { margin-left: 0; }
+            .sidebar.show { transform: translateX(0); }
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="bg-primary p-2 rounded-3">
+                <i class="fas fa-microchip"></i>
+            </div>
+            <span>PROYECTOIA</span>
+        </div>
+
+        <nav class="nav-section">
+            <div class="nav-label">Core</div>
+            <a href="{{ url_for('main.dashboard') }}" class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
+                <i class="fas fa-chart-pie"></i> Dashboard
+            </a>
+
+            <div class="nav-label mt-4">Clínica</div>
+            <a href="{{ url_for('pacientes.listar_pacientes') }}" class="nav-link {% if 'pacientes' in request.endpoint %}active{% endif %}">
+                <i class="fas fa-user-injured"></i> Pacientes
+            </a>
+            <a href="{{ url_for('medicos.listar_medicos') }}" class="nav-link {% if 'medicos' in request.endpoint %}active{% endif %}">
+                <i class="fas fa-user-md"></i> Staff Médico
+            </a>
+            <a href="{{ url_for('citas.listar_citas') }}" class="nav-link {% if 'citas' in request.endpoint %}active{% endif %}">
+                <i class="fas fa-calendar-check"></i> Citas
+            </a>
+
+            <div class="nav-label mt-4">Inteligencia</div>
+            <a href="{{ url_for('triaje.listar_triajes') }}" class="nav-link {% if 'triaje' in request.endpoint %}active{% endif %}">
+                <i class="fas fa-stethoscope"></i> Triaje Digital
+            </a>
+            <a href="{{ url_for('agenda.optimizar_agenda') }}" class="nav-link {% if 'agenda' in request.endpoint %}active{% endif %}">
+                <i class="fas fa-wand-magic-sparkles"></i> Optimización
+            </a>
+            <a href="{{ url_for('reportes.dashboard_reportes') }}" class="nav-link {% if 'reportes' in request.endpoint %}active{% endif %}">
+                <i class="fas fa-chart-line"></i> Reportes
+            </a>
+        </nav>
+    </aside>
+
+    <div class="wrapper">
+        <header class="topbar">
+            <div class="d-flex align-items-center gap-3">
+                <button class="btn btn-light d-lg-none" onclick="toggleSidebar()">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="text-muted d-none d-md-block">
+                    <small><i class="far fa-calendar-alt me-1"></i> {{ now.strftime('%d de %B, %Y') if now else '' }}</small>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-3">
+                <div class="dropdown">
+                    <a href="#" class="d-flex align-items-center gap-2 text-decoration-none text-dark dropdown-toggle" data-bs-toggle="dropdown">
+                        <img src="https://ui-avatars.com/api/?name=Admin+IA&background=2563eb&color=fff" class="rounded-circle" width="35">
+                        <span class="fw-semibold small d-none d-sm-block">Administrador</span>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2">
+                        <li><a class="dropdown-item" href="#"><i class="fas fa-cog me-2"></i>Ajustes</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="#"><i class="fas fa-sign-out-alt me-2"></i>Cerrar Sesión</a></li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <main class="content-area">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category if category == 'success' else 'danger' if category == 'error' else 'warning' }} alert-dismissible fade show mb-4">
+                            <i class="fas {% if category == 'success' %}fa-check-circle{% else %}fa-exclamation-circle{% endif %} me-2"></i>
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="bg-white border-top py-4 px-5">
+            <div class="d-flex justify-content-between align-items-center small text-muted">
+                <div>&copy; 2026 PROYECTOIA v1.2.0 | <span class="fw-bold">Health Intelligence</span></div>
+                <div class="d-none d-md-block">
+                    Sistema de Monitoreo Clínico Automatizado
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('show');
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

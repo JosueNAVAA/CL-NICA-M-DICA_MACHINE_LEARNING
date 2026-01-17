@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}Gestión de Citas Operativa | PROYECTOIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    .filter-card {
+        border: none;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .table-container {
+        background: white;
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+        overflow: hidden;
+    }
+    .table thead th {
+        background: #f8fafc;
+        color: #64748b;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 1rem;
+        border-bottom: 2px solid #f1f5f9;
+    }
+    .table tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        color: #334155;
+        font-size: 0.9rem;
+    }
+    /* Estilos de Estado Refinados */
+    .badge-soft {
+        font-weight: 600;
+        padding: 0.4em 0.8em;
+        border-radius: 6px;
+        font-size: 0.75rem;
+    }
+    .bg-soft-success { background: #dcfce7; color: #15803d; }
+    .bg-soft-primary { background: #dbeafe; color: #1d4ed8; }
+    .bg-soft-info { background: #ecfeff; color: #0891b2; }
+    .bg-soft-danger { background: #fee2e2; color: #b91c1c; }
+    .bg-soft-warning { background: #fef3c7; color: #b45309; }
+
+    .patient-avatar {
+        width: 32px;
+        height: 32px;
+        background: #f1f5f9;
+        color: #475569;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 0.8rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4 g-3">
+    <div class="col-md-6">
+        <h2 class="fw-bold text-dark mb-1">Control de Agenda Clínica</h2>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}" class="text-decoration-none text-muted">Dashboard</a></li>
+                <li class="breadcrumb-item active fw-semibold text-primary">Gestión de Citas</li>
+            </ol>
+        </nav>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <div class="d-flex gap-2 justify-content-md-end">
+            <a href="{{ url_for('citas.calendario') }}" class="btn btn-white border shadow-sm">
+                <i class="bi bi-calendar3 me-2"></i>Vista Calendario
+            </a>
+            <a href="{{ url_for('citas.nueva_cita') }}" class="btn btn-primary px-4 shadow-sm">
+                <i class="bi bi-plus-circle me-2"></i>Nueva Cita
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="card filter-card mb-4">
+    <div class="card-body p-4">
+        <form method="GET" action="{{ url_for('citas.listar_citas') }}" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label for="fecha" class="form-label small fw-bold text-muted">Fecha de Consulta</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-calendar-event"></i></span>
+                    <input type="date" class="form-control border-start-0" id="fecha" name="fecha" value="{{ fecha_str }}">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label for="estado" class="form-label small fw-bold text-muted">Estado del Proceso</label>
+                <select class="form-select form-select-sm" id="estado" name="estado">
+                    <option value="">Todos los registros</option>
+                    <option value="programada" {% if estado =='programada' %}selected{% endif %}>📅 Programada</option>
+                    <option value="confirmada" {% if estado =='confirmada' %}selected{% endif %}>✅ Confirmada</option>
+                    <option value="completada" {% if estado =='completada' %}selected{% endif %}>🏁 Completada</option>
+                    <option value="cancelada" {% if estado =='cancelada' %}selected{% endif %}>❌ Cancelada</option>
+                    <option value="no_show" {% if estado =='no_show' %}selected{% endif %}>⚠️ No Show</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-bold text-muted">Búsqueda rápida</label>
+                <div class="btn-group btn-group-sm w-100">
+                    <button type="submit" class="btn btn-dark px-4">
+                        <i class="bi bi-search me-2"></i>Filtrar Agenda
+                    </button>
+                    <a href="{{ url_for('citas.listar_citas') }}" class="btn btn-light border" title="Reiniciar filtros">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="table-container shadow-sm">
+    <div class="p-3 bg-white border-bottom d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 fw-bold"><i class="bi bi-table text-primary me-2"></i>Registros encontrados</h6>
+        <span class="badge bg-light text-dark border fw-medium">{{ citas|length }} Citas registradas</span>
+    </div>
+
+    <div class="table-responsive">
+        {% if citas %}
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Bloque Horario</th>
+                    <th>Paciente</th>
+                    <th>Especialista</th>
+                    <th class="d-none d-lg-table-cell">Motivo Principal</th>
+                    <th>Duración</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cita in citas %}
+                <tr>
+                    <td>
+                        <div class="fw-bold">{{ cita.fecha_hora.strftime('%H:%M') }}</div>
+                        <div class="small text-muted" style="font-size: 0.7rem;">{{ cita.fecha_hora.strftime('%d/%m/%Y') }}</div>
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="patient-avatar me-2">{{ cita.paciente.nombre[0] }}{{ cita.paciente.apellido[0] }}</div>
+                            <div>
+                                <div class="fw-semibold">{{ cita.paciente.nombre }} {{ cita.paciente.apellido }}</div>
+                                <div class="small text-muted" style="font-size: 0.7rem;">ID: {{ cita.paciente.id }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="fw-medium">Dr. {{ cita.medico.apellido }}</div>
+                        <div class="small text-muted" style="font-size: 0.75rem;">{{ cita.medico.especialidad }}</div>
+                    </td>
+                    <td class="d-none d-lg-table-cell">
+                        <span class="text-truncate d-inline-block" style="max-width: 150px;" title="{{ cita.motivo }}">
+                            {{ cita.motivo }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="small fw-medium text-secondary"><i class="bi bi-clock me-1"></i>{{ cita.duracion_estimada }} min</span>
+                    </td>
+                    <td>
+                        <span class="badge badge-soft
+                            {% if cita.estado == 'completada' %}bg-soft-success
+                            {% elif cita.estado == 'programada' %}bg-soft-primary
+                            {% elif cita.estado == 'confirmada' %}bg-soft-info
+                            {% elif cita.estado == 'cancelada' %}bg-soft-danger
+                            {% else %}bg-soft-warning{% endif %}">
+                            <i class="bi bi-circle-fill me-1" style="font-size: 0.4rem;"></i>
+                            {{ cita.estado|upper }}
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        <div class="btn-group">
+                            <a href="{{ url_for('citas.editar_cita', id=cita.id) }}" class="btn btn-light btn-sm border" title="Editar registro">
+                                <i class="bi bi-pencil-square"></i>
+                            </a>
+                            <button type="button" class="btn btn-light btn-sm border"
+                                    data-bs-toggle="modal" data-bs-target="#detalleModal{{ cita.id }}">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+
+                <div class="modal fade" id="detalleModal{{ cita.id }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content border-0 shadow-lg">
+                            <div class="modal-header border-bottom-0 pb-0">
+                                <h5 class="fw-bold">Expediente de Turno #{{ cita.id }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="bg-light rounded-3 p-3 mb-4 d-flex justify-content-between">
+                                    <div>
+                                        <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.65rem;">Paciente</small>
+                                        <span class="fw-bold">{{ cita.paciente.nombre }} {{ cita.paciente.apellido }}</span>
+                                    </div>
+                                    <div class="text-end">
+                                        <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.65rem;">Estado IA</small>
+                                        <span class="badge bg-soft-primary text-primary">Verificado</span>
+                                    </div>
+                                </div>
+
+                                <ul class="list-group list-group-flush small">
+                                    <li class="list-group-item d-flex justify-content-between px-0">
+                                        <span class="text-muted">Médico Asignado</span>
+                                        <span class="fw-bold">Dr. {{ cita.medico.nombre }} {{ cita.medico.apellido }}</span>
+                                    </li>
+                                    <li class="list-group-item d-flex justify-content-between px-0">
+                                        <span class="text-muted">Especialidad</span>
+                                        <span class="fw-bold">{{ cita.medico.especialidad }}</span>
+                                    </li>
+                                    <li class="list-group-item d-flex justify-content-between px-0">
+                                        <span class="text-muted">Programación</span>
+                                        <span class="fw-bold">{{ cita.fecha_hora.strftime('%d/%m/%Y a las %H:%M') }}</span>
+                                    </li>
+                                    <li class="list-group-item d-flex justify-content-between px-0 border-bottom-0">
+                                        <span class="text-muted">Motivo de consulta</span>
+                                    </li>
+                                    <li class="list-group-item bg-light rounded-2 border-0 p-3 mt-1">
+                                        {{ cita.motivo }}
+                                    </li>
+                                </ul>
+                            </div>
+                            <div class="modal-footer border-top-0 pt-0">
+                                <button type="button" class="btn btn-link text-muted text-decoration-none btn-sm" data-bs-dismiss="modal">Cerrar</button>
+                                <a href="{{ url_for('citas.editar_cita', id=cita.id) }}" class="btn btn-primary btn-sm px-4">
+                                    <i class="bi bi-pencil-square me-2"></i>Modificar Turno
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="py-5 text-center">
+            <i class="bi bi-calendar-x fs-1 text-muted opacity-25"></i>
+            <p class="mt-3 text-muted">No se encontraron registros para los criterios aplicados.</p>
+            <a href="{{ url_for('citas.listar_citas') }}" class="btn btn-sm btn-outline-primary">Ver toda la agenda</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

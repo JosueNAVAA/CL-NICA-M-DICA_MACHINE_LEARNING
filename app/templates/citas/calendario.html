@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}Agenda Clínica Digital | PROYECTOIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --fc-border-color: #e2e8f0;
+        --fc-button-bg-color: #ffffff;
+        --fc-button-border-color: #e2e8f0;
+        --fc-button-text-color: #1e293b;
+        --fc-button-active-bg-color: #f1f5f9;
+        --fc-button-active-border-color: #cbd5e1;
+    }
+
+    /* Estilo del Contenedor del Calendario */
+    .calendar-container {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        border: 1px solid #e2e8f0;
+    }
+
+    #calendar { min-height: 700px; }
+
+    /* Personalización de FullCalendar */
+    .fc .fc-toolbar-title { font-size: 1.25rem; font-weight: 700; color: #0f172a; }
+    .fc .fc-button-primary { font-weight: 600; text-transform: capitalize; }
+    .fc .fc-col-header-cell-cushion { padding: 10px; font-size: 0.85rem; color: #64748b; text-transform: uppercase; }
+
+    /* Colores por Estado */
+    .event-programada { border-left: 4px solid #3b82f6 !important; background: #eff6ff !important; color: #1d4ed8 !important; }
+    .event-confirmada { border-left: 4px solid #06b6d4 !important; background: #ecfeff !important; color: #0891b2 !important; }
+    .event-completada { border-left: 4px solid #10b981 !important; background: #f0fdf4 !important; color: #15803d !important; }
+    .event-noshow { border-left: 4px solid #f59e0b !important; background: #fffbeb !important; color: #b45309 !important; }
+    .event-cancelada { border-left: 4px solid #ef4444 !important; background: #fef2f2 !important; color: #b91c1c !important; }
+
+    /* Leyenda Estilizada */
+    .legend-item { display: flex; align-items: center; font-size: 0.85rem; margin-bottom: 8px; font-weight: 500; }
+    .legend-color { width: 12px; height: 12px; border-radius: 3px; margin-right: 10px; }
+
+    @media print {
+        .sidebar, .topbar, .btn-actions, .legend-card { display: none !important; }
+        .calendar-container { border: none; box-shadow: none; width: 100%; }
+        .wrapper { margin: 0 !important; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col-md-6">
+        <h2 class="fw-bold text-dark mb-1">Agenda Médica Interactiva</h2>
+        <p class="text-muted small mb-0">Gestión de tiempos y disponibilidad en tiempo real.</p>
+    </div>
+    <div class="col-md-6 text-md-end btn-actions">
+        <a href="{{ url_for('citas.listar_citas') }}" class="btn btn-white border shadow-sm me-2">
+            <i class="bi bi-list-ul me-1"></i> Vista Tabla
+        </a>
+        <a href="{{ url_for('citas.nueva_cita') }}" class="btn btn-primary btn-rounded shadow-sm">
+            <i class="bi bi-plus-lg me-1"></i> Agendar Cita
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-9">
+        <div class="calendar-container">
+            <div id="calendar"></div>
+        </div>
+    </div>
+
+    <div class="col-lg-3">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0 fw-bold">Filtros de Vista</h6>
+            </div>
+            <div class="card-body">
+                <label class="small fw-bold text-muted mb-2">Médico Responsable</label>
+                <select class="form-select form-select-sm mb-3">
+                    <option>Todos los médicos</option>
+                    </select>
+                <button class="btn btn-light btn-sm w-100 border" id="btnPrint">
+                    <i class="bi bi-printer me-2"></i>Imprimir Agenda
+                </button>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm legend-card">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0 fw-bold">Estados de Cita</h6>
+            </div>
+            <div class="card-body">
+                <div class="legend-item"><div class="legend-color" style="background: #3b82f6;"></div> Programada</div>
+                <div class="legend-item"><div class="legend-color" style="background: #06b6d4;"></div> Confirmada</div>
+                <div class="legend-item"><div class="legend-color" style="background: #10b981;"></div> Completada</div>
+                <div class="legend-item"><div class="legend-color" style="background: #f59e0b;"></div> No Show</div>
+                <div class="legend-item"><div class="legend-color" style="background: #ef4444;"></div> Cancelada</div>
+
+                <hr class="my-3">
+                <a href="{{ url_for('agenda.optimizar_agenda') }}" class="btn btn-soft-primary w-100 btn-sm fw-bold">
+                    <i class="bi bi-robot me-2"></i>Optimizar con IA
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="eventModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold" id="modalTitle">Detalles de la Cita</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex align-items-center mb-4">
+                    <div id="modalStatusIcon" class="me-3 fs-3"></div>
+                    <div>
+                        <h4 class="mb-0 fw-bold" id="modalPaciente"></h4>
+                        <span class="badge" id="modalStatusBadge"></span>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="small text-muted d-block">Médico</label>
+                        <span class="fw-semibold" id="modalMedico"></span>
+                    </div>
+                    <div class="col-6">
+                        <label class="small text-muted d-block">Hora</label>
+                        <span class="fw-semibold" id="modalHora"></span>
+                    </div>
+                    <div class="col-12">
+                        <label class="small text-muted d-block">Motivo de Consulta</label>
+                        <p class="mb-0" id="modalMotivo"></p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-top-0 pt-0">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-primary btn-sm">Editar Registro</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var eventModal = new bootstrap.Modal(document.getElementById('eventModal'));
+        var calendarEl = document.getElementById('calendar');
+
+        var calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'timeGridWeek', // Vista semanal por defecto es más profesional para clínicas
+            locale: 'es',
+            firstDay: 1,
+            slotMinTime: '07:00:00',
+            slotMaxTime: '20:00:00',
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,timeGridWeek,timeGridDay'
+            },
+            events: '/citas/api/eventos', // Asegúrate de que tu API asigne className según el estado
+
+            eventClick: function(info) {
+                // Rellenar Modal
+                document.getElementById('modalPaciente').textContent = info.event.title;
+                document.getElementById('modalMedico').textContent = info.event.extendedProps.medico;
+                document.getElementById('modalMotivo').textContent = info.event.extendedProps.motivo || 'No especificado';
+                document.getElementById('modalHora').textContent = info.event.start.toLocaleTimeString('es-ES', {hour: '2-digit', minute:'2-digit'});
+
+                const status = info.event.extendedProps.estado.toLowerCase();
+                const badge = document.getElementById('modalStatusBadge');
+                badge.textContent = info.event.extendedProps.estado;
+                badge.className = 'badge bg-' + (status === 'programada' ? 'primary' : status === 'noshow' ? 'warning' : 'success');
+
+                eventModal.show();
+            },
+
+            eventClassNames: function(arg) {
+                const status = arg.event.extendedProps.estado.toLowerCase().replace(' ', '');
+                return ['event-' + status];
+            }
+        });
+
+        calendar.render();
+
+        // Botón Imprimir
+        document.getElementById('btnPrint').addEventListener('click', function() {
+            window.print();
+        });
+    });
+</script>
+{% endblock %}

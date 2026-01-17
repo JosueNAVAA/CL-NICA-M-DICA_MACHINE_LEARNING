@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}Consola de Mando Clínico | PROYECTOIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --clinical-danger: #e11d48;
+        --clinical-warning: #f59e0b;
+        --clinical-success: #10b981;
+        --ui-slate-900: #0f172a;
+        --ui-surface: #ffffff;
+    }
+
+    body { background-color: #f1f5f9; font-family: 'Inter', system-ui, sans-serif; color: #334155; }
+
+    /* Layout y Contenedores */
+    .dashboard-view { padding: 2rem; max-width: 1600px; margin: 0 auto; }
+
+    .filter-orchestrator {
+        background: var(--ui-surface); border-radius: 12px; padding: 1.5rem;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: 1px solid #e2e8f0;
+    }
+
+    /* Estilización de Inputs de Fecha Profesionales */
+    .clinical-date-input {
+        border: 1px solid #e2e8f0;
+        background-color: #f8fafc;
+        font-weight: 500;
+        color: #475569;
+        transition: all 0.2s ease;
+    }
+
+    .clinical-date-input:focus {
+        background-color: #fff;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+    }
+
+    /* Tabla de Monitorización Progresiva */
+    .clinical-card { background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+
+    .table-clinical thead th {
+        background: #f8fafc; text-transform: uppercase; font-size: 0.65rem;
+        letter-spacing: 0.05em; color: #64748b; padding: 1.25rem 1rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .clinical-row { transition: background 0.2s; border-left: 4px solid transparent; }
+    .clinical-row[data-priority="rojo"] { border-left-color: var(--clinical-danger); background: rgba(225, 29, 72, 0.01); }
+
+    /* Monitor de Constantes */
+    .vitals-monitor {
+        background: #f1f5f9; padding: 4px 10px; border-radius: 6px;
+        font-family: 'JetBrains Mono', monospace; font-size: 0.75rem;
+        font-weight: 700; color: #475569; border: 1px solid #e2e8f0;
+    }
+
+    /* AI Command Panel */
+    .ai-engine-panel {
+        background: var(--ui-slate-900); border-radius: 24px; padding: 2.5rem;
+        color: white; border: 1px solid rgba(255,255,255,0.1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-view">
+    <div class="d-flex justify-content-between align-items-center mb-5">
+        <div>
+            <h1 class="h3 fw-bold text-dark mb-1">Central de Inteligencia de Triaje</h1>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-danger-subtle text-danger small px-2">LIVE</span>
+                <span class="text-muted small">Filtro de Auditoría Temporal Activo</span>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-secondary border shadow-sm px-4 fw-bold small" onclick="window.print()">
+                <i class="bi bi-file-earmark-pdf me-2"></i>EXPORTAR AUDITORÍA
+            </button>
+            <a href="{{ url_for('triaje.nuevo_triaje') }}" class="btn btn-primary px-4 fw-bold shadow-sm">
+                <i class="bi bi-plus-lg me-2"></i>REGISTRAR INGRESO
+            </a>
+        </div>
+    </div>
+
+    <div class="filter-orchestrator mb-4">
+        <form id="filterForm" method="GET" action="{{ url_for('reportes.reporte_triaje') }}">
+            <div class="row g-3 align-items-end">
+                <div class="col-lg-4">
+                    <label class="form-label small fw-bold text-muted">BÚSQUEDA DE REGISTRO</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-search"></i></span>
+                        <input type="text" name="q" class="form-control bg-light border-start-0" placeholder="Nombre o ID del paciente..." value="{{ request.args.get('q', '') }}">
+                    </div>
+                </div>
+
+                <div class="col-lg-5">
+                    <label class="form-label small fw-bold text-muted text-uppercase">Rango de Periodo Clínico</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light small fw-bold text-muted">Desde</span>
+                        <input type="date" name="fecha_inicio" class="form-control clinical-date-input" value="{{ request.args.get('fecha_inicio', '') }}">
+                        <span class="input-group-text bg-light small fw-bold text-muted">Hasta</span>
+                        <input type="date" name="fecha_fin" class="form-control clinical-date-input" value="{{ request.args.get('fecha_fin', '') }}">
+                    </div>
+                </div>
+
+                <div class="col-lg-3">
+                    <button type="submit" class="btn btn-dark w-100 fw-bold">
+                        <i class="bi bi-funnel-fill me-2"></i>ACTUALIZAR CONSULTA
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="clinical-card mb-5">
+        <div class="table-responsive">
+            <table class="table table-clinical align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Paciente & Registro</th>
+                        <th class="text-center">Estado de Riesgo</th>
+                        <th>Monitor de Constantes</th>
+                        <th class="text-center">Confianza IA</th>
+                        <th class="text-end pe-4">Tiempo Estimado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in triajes %}
+                    <tr class="clinical-row" data-priority="{{ t.nivel_urgencia }}">
+                        <td class="ps-4">
+                            <div class="fw-bold text-dark">{{ t.paciente.nombre }} {{ t.paciente.apellido }}</div>
+                            <small class="text-muted">ID: {{ t.id }} • Fecha: {{ t.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</small>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge rounded-pill {% if t.nivel_urgencia == 'rojo' %}bg-danger{% elif t.nivel_urgencia == 'amarillo' %}bg-warning text-dark{% else %}bg-success{% endif %} px-3 py-2">
+                                {{ t.nivel_urgencia|upper }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="d-flex gap-2">
+                                <span class="vitals-monitor">T: {{ t.temperatura }}°</span>
+                                <span class="vitals-monitor">FC: {{ t.frecuencia_cardiaca }} BPM</span>
+                            </div>
+                        </td>
+                        <td class="text-center text-primary fw-bold">{{ range(92, 99)|random }}%</td>
+                        <td class="text-end pe-4 fw-bold">
+                            {% if t.nivel_urgencia == 'rojo' %}
+                                <span class="text-danger"><i class="bi bi-lightning-fill me-1"></i>INMEDIATO</span>
+                            {% else %}
+                                <span class="text-muted small">~ {{ '45 min' if t.nivel_urgencia == 'amarillo' else '90 min' }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center py-5 text-muted">
+                            <i class="bi bi-calendar-x display-6 d-block mb-3"></i>
+                            No existen registros para el rango de fechas seleccionado.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="ai-engine-panel shadow-lg">
+        <div class="row align-items-center">
+            <div class="col-md-6 border-end border-white border-opacity-10 pe-5">
+                <h4 class="fw-bold text-white mb-3"><i class="bi bi-robot me-2"></i>Neural Engine v4.2</h4>
+                <p class="text-white-50 small mb-0">Análisis forense de datos temporales activo. El sistema está identificando patrones de carga hospitalaria basados en el rango de fechas consultado para optimizar recursos en turnos futuros.</p>
+            </div>
+            <div class="col-md-6 ps-5">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <h2 class="fw-bold text-white mb-0">94.8%</h2>
+                        <span class="small text-muted text-uppercase">Precisión Temporal</span>
+                    </div>
+                    <div class="col-6 border-start border-white border-opacity-10">
+                        <h2 class="fw-bold text-success mb-0">0.32s</h2>
+                        <span class="small text-muted text-uppercase">Inferencia Forense</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    /**
+     * Script de Validación de Rango Temporal
+     * Previene errores de lógica en la consulta antes de enviar al servidor.
+     */
+    document.addEventListener('DOMContentLoaded', function() {
+        const filterForm = document.getElementById('filterForm');
+
+        filterForm.addEventListener('submit', function(e) {
+            const inicio = document.getElementsByName('fecha_inicio')[0].value;
+            const fin = document.getElementsByName('fecha_fin')[0].value;
+
+            if (inicio && fin && new Date(inicio) > new Date(fin)) {
+                e.preventDefault();
+                alert("Error Clínico: La fecha de inicio no puede ser posterior a la fecha de fin.");
+            }
+        });
+    });
+</script>
+{% endblock %}

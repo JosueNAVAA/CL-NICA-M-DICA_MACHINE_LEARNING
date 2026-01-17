@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Admisión de Paciente | PROYECTOIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    .admission-card { border: none; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.07); }
+    .admission-header { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); border-radius: 20px 20px 0 0; padding: 2rem; }
+
+    .form-step-indicator { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: #3b82f6; letter-spacing: 0.1em; margin-bottom: 0.5rem; display: block; }
+    .form-section-group { background: #f8fafc; border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; border: 1px solid #e2e8f0; }
+
+    .clinical-label { font-size: 0.85rem; font-weight: 700; color: #334155; }
+    .input-group-clinical { border-radius: 10px; overflow: hidden; }
+    .input-group-clinical .input-group-text { background: #fff; border-right: none; color: #94a3b8; }
+    .input-group-clinical .form-control { border-left: none; }
+
+    .risk-textarea { border-left: 4px solid #ef4444; }
+    .risk-label { color: #b91c1c; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-lg-9 mx-auto">
+            <div class="card admission-card">
+                <div class="admission-header text-white text-center">
+                    <div class="mb-2"><i class="bi bi-person-plus-fill fs-1"></i></div>
+                    <h3 class="fw-bold mb-1">Registro de Admisión</h3>
+                    <p class="opacity-75 small mb-0">Complete la información para abrir un nuevo expediente clínico digital.</p>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+                    <form method="POST" action="{{ url_for('pacientes.nuevo_paciente') }}">
+
+                        <span class="form-step-indicator">01. Identidad del Paciente</span>
+                        <div class="form-section-group">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="clinical-label mb-2">Nombre(s) *</label>
+                                    <input type="text" class="form-control" name="nombre" required placeholder="Ej: Juan Pablo">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="clinical-label mb-2">Apellido(s) *</label>
+                                    <input type="text" class="form-control" name="apellido" required placeholder="Ej: Pérez García">
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="clinical-label mb-2">Fecha de Nacimiento *</label>
+                                    <div class="input-group input-group-clinical">
+                                        <span class="input-group-text"><i class="bi bi-calendar-event"></i></span>
+                                        <input type="date" class="form-control" name="fecha_nacimiento" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="clinical-label mb-2">Género *</label>
+                                    <select class="form-select" name="genero" required>
+                                        <option value="" selected disabled>Seleccionar...</option>
+                                        <option value="Masculino">Masculino</option>
+                                        <option value="Femenino">Femenino</option>
+                                        <option value="Otro">Otro</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="clinical-label mb-2">G. Sanguíneo</label>
+                                    <select class="form-select fw-bold text-primary" name="grupo_sanguineo">
+                                        <option value="">Desconocido</option>
+                                        {% for g in ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'] %}
+                                        <option value="{{ g }}">{{ g }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <span class="form-step-indicator">02. Información de Contacto</span>
+                        <div class="form-section-group">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="clinical-label mb-2">Email Principal *</label>
+                                    <div class="input-group input-group-clinical">
+                                        <span class="input-group-text"><i class="bi bi-envelope-at"></i></span>
+                                        <input type="email" class="form-control" name="email" required placeholder="correo@ejemplo.com">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="clinical-label mb-2">Teléfono Móvil</label>
+                                    <div class="input-group input-group-clinical">
+                                        <span class="input-group-text"><i class="bi bi-phone"></i></span>
+                                        <input type="tel" class="form-control" name="telefono" placeholder="+XX XXX XXX XXXX">
+                                    </div>
+                                </div>
+                                <div class="col-md-8">
+                                    <label class="clinical-label mb-2">Dirección de Domicilio</label>
+                                    <input type="text" class="form-control" name="direccion" placeholder="Calle, número, departamento...">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="clinical-label mb-2">Ciudad</label>
+                                    <input type="text" class="form-control" name="ciudad" placeholder="Ej: Lima">
+                                </div>
+                            </div>
+                        </div>
+
+                        <span class="form-step-indicator">03. Perfil de Salud Clínico</span>
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="clinical-label risk-label mb-2"><i class="bi bi-exclamation-triangle-fill"></i> Alergias Críticas</label>
+                                <textarea class="form-control risk-textarea mb-3" name="alergias" rows="2"
+                                          placeholder="Especifique alergias a medicamentos o alimentos..."></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="clinical-label mb-2">Condiciones Preexistentes</label>
+                                <textarea class="form-control" name="condiciones_cronicas" rows="3"
+                                          placeholder="Diabetes, asma, hipertensión, etc..."></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="clinical-label mb-2">Farmacología Actual</label>
+                                <textarea class="form-control" name="medicamentos_actuales" rows="3"
+                                          placeholder="Medicamentos en uso y dosis habitual..."></textarea>
+                            </div>
+                        </div>
+
+                        <hr class="my-5 opacity-10">
+
+                        <div class="d-flex flex-column flex-md-row justify-content-end gap-3">
+                            <a href="{{ url_for('pacientes.listar_pacientes') }}" class="btn btn-light border px-4 fw-bold text-muted">
+                                Cancelar Registro
+                            </a>
+                            <button type="submit" class="btn btn-primary px-5 fw-bold shadow">
+                                <i class="bi bi-check-lg me-2"></i>Finalizar Admisión
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <p class="text-center text-muted mt-4 small">
+                <i class="bi bi-shield-check"></i> Los datos recolectados cumplen con las normativas de privacidad de salud vigentes.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

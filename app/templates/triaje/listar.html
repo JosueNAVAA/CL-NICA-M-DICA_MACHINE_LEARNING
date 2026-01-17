@@ -1,0 +1,195 @@
+{% extends "layout.html" %}
+
+{% block title %}Lista de Triajes - Sistema Médico{% endblock %}
+
+{% block content %}
+<style>
+    .card { border: none; border-radius: 10px; }
+    .table thead th { background-color: #f8f9fa; color: #334155; font-weight: 600; text-transform: uppercase; font-size: 0.75rem; border-top: none; }
+    .status-indicator { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+    .urgencia-rojo { color: #dc3545; font-weight: bold; }
+    .urgencia-amarillo { color: #856404; font-weight: bold; }
+    .urgencia-verde { color: #198754; font-weight: bold; }
+    .patient-name { color: #1e293b; font-weight: 600; margin-bottom: 0; }
+    .vital-sign-tag { background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; margin-right: 4px; display: inline-block; margin-bottom: 4px; }
+</style>
+
+<div class="container-fluid py-4 px-4">
+    <div class="row align-items-center mb-4">
+        <div class="col">
+            <h2 class="h3 fw-bold text-gray-800"><i class="fas fa-clipboard-list me-2 text-primary"></i>Gestión de Triajes</h2>
+            <p class="text-muted mb-0">Monitoreo en tiempo real de pacientes y niveles de urgencia.</p>
+        </div>
+        <div class="col-auto">
+            <a href="{{ url_for('triaje.nuevo_triaje') }}" class="btn btn-primary px-4 shadow-sm">
+                <i class="fas fa-plus me-2"></i>Nuevo Registro
+            </a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('triaje.listar_triajes') }}" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label fw-bold small text-muted">Nivel de Urgencia</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="fas fa-filter text-muted"></i></span>
+                        <select class="form-select border-start-0" name="nivel">
+                            <option value="">Todos los niveles</option>
+                            <option value="rojo" {% if nivel == 'rojo' %}selected{% endif %}>🔴 Emergencia (Rojo)</option>
+                            <option value="amarillo" {% if nivel == 'amarillo' %}selected{% endif %}>🟡 Urgente (Amarillo)</option>
+                            <option value="verde" {% if nivel == 'verde' %}selected{% endif %}>🟢 Estable (Verde)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-dark px-4 w-100">Aplicar Filtros</button>
+                </div>
+                <div class="col-md-2 text-md-end">
+                    <a href="{{ url_for('triaje.listar_triajes') }}" class="text-decoration-none text-muted small">Limpiar filtros</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            {% if triajes %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">Paciente</th>
+                            <th>Ingreso</th>
+                            <th>Triaje / Urgencia</th>
+                            <th>Signos Vitales</th>
+                            <th class="text-end pe-4">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for triaje in triajes %}
+                        <tr>
+                            <td class="ps-4">
+                                <p class="patient-name">{{ triaje.paciente.nombre }} {{ triaje.paciente.apellido }}</p>
+                                <span class="text-muted small">ID: {{ triaje.paciente.dni or triaje.id }} • {{ triaje.paciente.edad() }} años</span>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark small">{{ triaje.fecha_hora.strftime('%d %b, %Y') }}</div>
+                                <div class="text-muted small">{{ triaje.fecha_hora.strftime('%H:%M') }}</div>
+                            </td>
+                            <td>
+                                {% if triaje.nivel_urgencia == 'rojo' %}
+                                    <span class="urgencia-rojo"><span class="status-indicator bg-danger"></span>EMERGENCIA</span>
+                                {% elif triaje.nivel_urgencia == 'amarillo' %}
+                                    <span class="urgencia-amarillo"><span class="status-indicator bg-warning"></span>URGENTE</span>
+                                {% else %}
+                                    <span class="urgencia-verde"><span class="status-indicator bg-success"></span>ESTABLE</span>
+                                {% endif %}
+                                <div class="small text-muted text-truncate" style="max-width: 200px;">{{ triaje.sintomas[:60] }}...</div>
+                            </td>
+                            <td>
+                                <div class="vital-sign-container">
+                                    {% if triaje.presion_arterial %}<span class="vital-sign-tag"><i class="fas fa-heartbeat me-1"></i>{{ triaje.presion_arterial }}</span>{% endif %}
+                                    {% if triaje.temperatura %}<span class="vital-sign-tag"><i class="fas fa-thermometer-half me-1"></i>{{ triaje.temperatura }}°C</span>{% endif %}
+                                    {% if triaje.saturacion_oxigeno %}<span class="vital-sign-tag"><i class="fas fa-lungs me-1"></i>{{ triaje.saturacion_oxigeno }}%</span>{% endif %}
+                                </div>
+                            </td>
+                            <td class="text-end pe-4">
+                                <div class="btn-group shadow-sm">
+                                    <button class="btn btn-white btn-sm border" data-bs-toggle="modal" data-bs-target="#modalTriaje{{ triaje.id }}">
+                                        <i class="fas fa-eye text-primary"></i>
+                                    </button>
+                                    <a href="#" class="btn btn-white btn-sm border">
+                                        <i class="fas fa-edit text-muted"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <img src="https://cdn-icons-png.flaticon.com/512/6598/6598519.png" width="80" class="opacity-25 mb-3">
+                <p class="text-muted">No se encontraron registros de triaje.</p>
+            </div>
+            {% endif %}
+        </div>
+        {% if triajes %}
+        <div class="card-footer bg-white border-0 py-3 ps-4">
+            <span class="text-muted small">Mostrando {{ triajes|length }} pacientes en espera/revisión</span>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% for triaje in triajes %}
+<div class="modal fade" id="modalTriaje{{ triaje.id }}" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold">Reporte Clínico #{{ triaje.id }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="row mb-4">
+                    <div class="col-md-6 border-end">
+                        <label class="text-muted small text-uppercase fw-bold">Paciente</label>
+                        <p class="h5 fw-bold">{{ triaje.paciente.nombre }} {{ triaje.paciente.apellido }}</p>
+                        <p class="mb-0 text-muted">{{ triaje.paciente.edad() }} años • {{ triaje.paciente.genero }}</p>
+                    </div>
+                    <div class="col-md-6 ps-md-4">
+                        <label class="text-muted small text-uppercase fw-bold">Categorización</label>
+                        <div>
+                            {% if triaje.nivel_urgencia == 'rojo' %}
+                            <span class="badge bg-danger px-3">EMERGENCIA</span>
+                            {% elif triaje.nivel_urgencia == 'amarillo' %}
+                            <span class="badge bg-warning text-dark px-3">URGENTE</span>
+                            {% else %}
+                            <span class="badge bg-success px-3">ESTABLE</span>
+                            {% endif %}
+                        </div>
+                        <p class="small mt-2 text-muted"><i class="far fa-clock me-1"></i> {{ triaje.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</p>
+                    </div>
+                </div>
+
+                <div class="bg-light rounded p-3 mb-4">
+                    <h6 class="fw-bold mb-2">Síntomas y Motivo de Consulta</h6>
+                    <p class="mb-0 text-dark">{{ triaje.sintomas }}</p>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="fw-bold mb-3">Constantes Vitales</h6>
+                        <div class="d-flex flex-wrap gap-2">
+                            <div class="border rounded p-2 text-center" style="min-width: 80px;">
+                                <small class="d-block text-muted">Presión</small>
+                                <strong>{{ triaje.presion_arterial or '--' }}</strong>
+                            </div>
+                            <div class="border rounded p-2 text-center" style="min-width: 80px;">
+                                <small class="d-block text-muted">Pulso</small>
+                                <strong>{{ triaje.frecuencia_cardiaca or '--' }} <small>bpm</small></strong>
+                            </div>
+                            <div class="border rounded p-2 text-center" style="min-width: 80px;">
+                                <small class="d-block text-muted">Temp</small>
+                                <strong>{{ triaje.temperatura or '--' }}°C</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="fw-bold mb-2">Observaciones Clínicas</h6>
+                        <p class="text-muted small">{{ triaje.observaciones or 'Sin observaciones registradas.' }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-primary" onclick="window.print()"><i class="fas fa-print me-2"></i>Imprimir Ficha</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+{% endblock %}

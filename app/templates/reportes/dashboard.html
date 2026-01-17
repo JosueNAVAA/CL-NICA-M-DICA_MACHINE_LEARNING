@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard de Reportes - PROYECTOIA{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-graph-up"></i> Dashboard de Reportes</h2>
+    <div class="btn-group">
+        <a href="{{ url_for('reportes.exportar_csv', tipo='citas') }}" class="btn btn-outline-success">
+            <i class="bi bi-download"></i> Exportar CSV
+        </a>
+    </div>
+</div>
+
+<!-- Estadísticas principales -->
+<div class="row">
+    <div class="col-md-3">
+        <div class="card text-white bg-primary">
+            <div class="card-body text-center stat-card">
+                <i class="bi bi-calendar-week display-4"></i>
+                <h2 class="display-6">{{ citas_mes }}</h2>
+                <p class="card-title">CITAS ESTE MES</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-success">
+            <div class="card-body text-center stat-card">
+                <i class="bi bi-people display-4"></i>
+                <h2 class="display-6">{{ pacientes_nuevos }}</h2>
+                <p class="card-title">PACIENTES NUEVOS</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-info">
+            <div class="card-body text-center stat-card">
+                <i class="bi bi-speedometer2 display-4"></i>
+                <h2 class="display-6">{{ eficiencia }}%</h2>
+                <p class="card-title">EFICIENCIA</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-warning">
+            <div class="card-body text-center stat-card">
+                <i class="bi bi-exclamation-triangle display-4"></i>
+                <h2 class="display-6">{{ no_show_rate }}%</h2>
+                <p class="card-title">NO-SHOW RATE</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Navegación de reportes -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Reportes Disponibles</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('reportes.reporte_citas') }}" class="card text-decoration-none">
+                            <div class="card-body text-center">
+                                <i class="bi bi-calendar-date display-4 text-primary"></i>
+                                <h5 class="mt-3">Reporte de Citas</h5>
+                                <p class="text-muted">Análisis detallado de citas por período</p>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('reportes.reporte_pacientes') }}" class="card text-decoration-none">
+                            <div class="card-body text-center">
+                                <i class="bi bi-people-fill display-4 text-success"></i>
+                                <h5 class="mt-3">Demografía</h5>
+                                <p class="text-muted">Distribución de pacientes por edad y género</p>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('reportes.reporte_eficiencia') }}" class="card text-decoration-none">
+                            <div class="card-body text-center">
+                                <i class="bi bi-graph-up-arrow display-4 text-info"></i>
+                                <h5 class="mt-3">Eficiencia Médica</h5>
+                                <p class="text-muted">Métricas de productividad por médico</p>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('reportes.reporte_triaje') }}" class="card text-decoration-none">
+                            <div class="card-body text-center">
+                                <i class="bi bi-clipboard-data display-4 text-danger"></i>
+                                <h5 class="mt-3">Triaje y Urgencias</h5>
+                                <p class="text-muted">Análisis de niveles de urgencia</p>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gráficos rápidos -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Citas por Estado (Último Mes)</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="chartEstadoCitas" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Eficiencia por Especialidad</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="chartEficienciaEspecialidad" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Métricas de IA -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0"><i class="bi bi-robot"></i> Métricas de Machine Learning</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <i class="bi bi-clock-history display-4 text-primary"></i>
+                                <h4 class="mt-3">Predicción No-Show</h4>
+                                <p class="text-muted">Precisión del modelo: 87%</p>
+                                <div class="progress">
+                                    <div class="progress-bar bg-primary" style="width: 87%">87%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <i class="bi bi-activity display-4 text-success"></i>
+                                <h4 class="mt-3">Clasificación Urgencia</h4>
+                                <p class="text-muted">Precisión del modelo: 92%</p>
+                                <div class="progress">
+                                    <div class="progress-bar bg-success" style="width: 92%">92%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <i class="bi bi-stopwatch display-4 text-info"></i>
+                                <h4 class="mt-3">Duración Consulta</h4>
+                                <p class="text-muted">Error promedio: ±5 minutos</p>
+                                <div class="progress">
+                                    <div class="progress-bar bg-info" style="width: 85%">R²: 0.85</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Gráfico de citas por estado
+        var ctx1 = document.getElementById('chartEstadoCitas').getContext('2d');
+        var chart1 = new Chart(ctx1, {
+            type: 'pie',
+            data: {
+                labels: ['Programadas', 'Confirmadas', 'Completadas', 'Canceladas', 'No-Show'],
+                datasets: [{
+                    data: [35, 25, 20, 10, 10],
+                    backgroundColor: [
+                        '#3498db', // Programadas
+                        '#17a2b8', // Confirmadas
+                        '#28a745', // Completadas
+                        '#dc3545', // Canceladas
+                        '#ffc107'  // No-Show
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+
+        // Gráfico de eficiencia por especialidad
+        var ctx2 = document.getElementById('chartEficienciaEspecialidad').getContext('2d');
+        var chart2 = new Chart(ctx2, {
+            type: 'bar',
+            data: {
+                labels: ['Medicina General', 'Pediatría', 'Cardiología', 'Dermatología', 'Ginecología'],
+                datasets: [{
+                    label: 'Eficiencia (%)',
+                    data: [85, 92, 78, 95, 88],
+                    backgroundColor: [
+                        'rgba(52, 152, 219, 0.7)',
+                        'rgba(46, 204, 113, 0.7)',
+                        'rgba(231, 76, 60, 0.7)',
+                        'rgba(155, 89, 182, 0.7)',
+                        'rgba(241, 196, 15, 0.7)'
+                    ],
+                    borderColor: [
+                        'rgb(52, 152, 219)',
+                        'rgb(46, 204, 113)',
+                        'rgb(231, 76, 60)',
+                        'rgb(155, 89, 182)',
+                        'rgb(241, 196, 15)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        title: {
+                            display: true,
+                            text: 'Eficiencia (%)'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

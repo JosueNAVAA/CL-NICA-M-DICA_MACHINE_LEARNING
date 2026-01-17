@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Perfil del Facultativo | PROYECTOIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-card { border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    .section-header { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.5rem; margin-bottom: 1.5rem; }
+
+    .avatar-wrapper { position: relative; width: 100px; height: 100px; margin: 0 auto; }
+    .avatar-main { width: 100%; height: 100%; border-radius: 50%; background: linear-gradient(135deg, #3b82f6, #2563eb); display: flex; align-items: center; justify-content: center; color: white; font-size: 2.2rem; font-weight: 700; border: 4px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+    .status-indicator-online { position: absolute; bottom: 5px; right: 5px; width: 18px; height: 18px; background: #10b981; border: 3px solid #fff; border-radius: 50%; }
+
+    .form-control-clinical { border-radius: 8px; border: 1px solid #e2e8f0; padding: 0.6rem 0.75rem; transition: all 0.2s; }
+    .form-control-clinical:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+
+    .danger-zone { border: 1px dashed #fee2e2; border-radius: 12px; background: #fffafb; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col-md-8">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a href="{{ url_for('medicos.listar_medicos') }}" class="text-decoration-none text-muted small">Staff Médico</a></li>
+                <li class="breadcrumb-item active small" aria-current="page">Edición de Perfil</li>
+            </ol>
+        </nav>
+        <h3 class="fw-bold text-dark">Configuración del Facultativo</h3>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card profile-card">
+            <div class="card-body p-4 p-md-5">
+                <form method="POST" action="{{ url_for('medicos.editar_medico', id=medico.id) }}">
+
+                    <div class="section-header">Información de Identidad</div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Nombre(s) *</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><i class="bi bi-person text-muted"></i></span>
+                                <input type="text" class="form-control form-control-clinical border-start-0" name="nombre" value="{{ medico.nombre }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Apellidos *</label>
+                            <input type="text" class="form-control form-control-clinical" name="apellido" value="{{ medico.apellido }}" required>
+                        </div>
+                    </div>
+
+                    <div class="section-header">Especialidad y Contacto</div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Área de Especialización *</label>
+                            <select class="form-select form-control-clinical" name="especialidad" required>
+                                {% for esp in especialidades %}
+                                <option value="{{ esp }}" {% if esp == medico.especialidad %}selected{% endif %}>{{ esp }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Correo Electrónico Institucional *</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><i class="bi bi-envelope text-muted"></i></span>
+                                <input type="email" class="form-control form-control-clinical border-start-0" name="email" value="{{ medico.email }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label small fw-bold">Teléfono de Contacto</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><i class="bi bi-telephone text-muted"></i></span>
+                                <input type="tel" class="form-control form-control-clinical border-start-0" name="telefono" value="{{ medico.telefono or '' }}" placeholder="+XX XXX XXX XXX">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section-header">Definición de Jornada Laboral</div>
+                    <div class="row g-3 p-3 bg-light rounded-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Apertura de Agenda</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-white"><i class="bi bi-clock"></i></span>
+                                <input type="time" class="form-control" name="horario_inicio" value="{{ medico.horario_inicio.strftime('%H:%M') }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Cierre de Agenda</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-white"><i class="bi bi-clock-history"></i></span>
+                                <input type="time" class="form-control" name="horario_fin" value="{{ medico.horario_fin.strftime('%H:%M') }}" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                        <a href="{{ url_for('medicos.listar_medicos') }}" class="btn btn-light px-4 border small fw-bold">Descartar</a>
+                        <button type="submit" class="btn btn-primary px-4 fw-bold shadow-sm">
+                            <i class="bi bi-check2-circle me-2"></i>Guardar Cambios
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card profile-card text-center p-4 mb-4">
+            <div class="avatar-wrapper mb-3">
+                <div class="avatar-main">
+                    {{ medico.nombre[0] }}{{ medico.apellido[0] }}
+                </div>
+                {% if medico.activo %}
+                <div class="status-indicator-online" title="Estado: Operativo"></div>
+                {% endif %}
+            </div>
+            <h5 class="fw-bold mb-1">Dr. {{ medico.nombre }} {{ medico.apellido }}</h5>
+            <p class="text-primary small fw-semibold mb-3">{{ medico.especialidad }}</p>
+
+            <div class="d-flex justify-content-center gap-2 mb-4">
+                <span class="badge bg-light text-dark border px-3">ID #{{ medico.id }}</span>
+                {% if medico.activo %}
+                <span class="badge bg-soft-success text-success px-3">Estatus: Activo</span>
+                {% else %}
+                <span class="badge bg-soft-danger text-danger px-3">Estatus: Inactivo</span>
+                {% endif %}
+            </div>
+
+            <div class="text-start bg-light rounded-3 p-3">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted small">Email</span>
+                    <span class="small fw-medium">{{ medico.email }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-0">
+                    <span class="text-muted small">Citas Hoy</span>
+                    <span class="small fw-bold text-primary">8 Consultas</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card profile-card danger-zone p-4">
+            <h6 class="fw-bold text-danger mb-3"><i class="bi bi-shield-lock me-2"></i>Zona de Seguridad</h6>
+            <p class="text-muted small mb-4">Administre el acceso del facultativo a la plataforma. Estas acciones requieren permisos de superusuario.</p>
+
+            <div class="d-grid gap-2">
+                <a href="{{ url_for('citas.listar_citas') }}?medico_id={{ medico.id }}" class="btn btn-outline-dark btn-sm fw-bold border-1">
+                    <i class="bi bi-calendar-week me-2"></i>Auditar Agenda
+                </a>
+
+                <hr class="my-2 opacity-10">
+
+                <form action="{{ url_for('medicos.eliminar_medico', id=medico.id) }}"
+                      method="POST" onsubmit="return confirm('ATENCIÓN: ¿Confirmar revocación de acceso para este médico?');">
+                    <button type="submit" class="btn btn-outline-danger btn-sm w-100 fw-bold">
+                        <i class="bi bi-person-x me-2"></i>Suspender Facultativo
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

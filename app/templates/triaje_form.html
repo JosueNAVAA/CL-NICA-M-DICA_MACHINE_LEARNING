@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+
+{% block title %}Registro de Triaje Avanzado | PROYECTOIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Sincronización exacta con el Dashboard de la imagen */
+    :root {
+        --medical-blue: #3b82f6; /* El azul de los botones en la imagen */
+        --surface-bg: #f8fafc;   /* El color de fondo grisáceo muy claro de la captura */
+        --border-color: #e2e8f0;
+        --text-main: #1e293b;
+        --text-muted: #64748b;
+    }
+
+    body { 
+        background-color: var(--surface-bg) !important; 
+        color: var(--text-main);
+    }
+
+    /* Estilo de tarjetas idéntico a los KPIs de la imagen */
+    .card-clinical { 
+        background: #ffffff;
+        border: none; 
+        border-radius: 12px; 
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1); /* Sombra sutil de la imagen */
+        margin-bottom: 1.5rem;
+    }
+
+    .page-header h2 {
+        font-size: 1.5rem;
+        color: #0f172a;
+    }
+
+    /* Títulos de sección en mayúsculas pequeñas como en el Dashboard */
+    .section-title { 
+        font-size: 0.75rem; 
+        font-weight: 700; 
+        text-transform: uppercase; 
+        letter-spacing: 0.05em; 
+        color: var(--text-muted); 
+        margin-bottom: 1.25rem; 
+    }
+
+    /* Inputs de Signos Vitales integrados */
+    .vital-input-group { 
+        background: #ffffff; 
+        border: 1px solid var(--border-color); 
+        border-radius: 10px; 
+        padding: 12px; 
+        transition: all 0.2s; 
+    }
+    .vital-input-group:focus-within { 
+        border-color: var(--medical-blue); 
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); 
+    }
+    .vital-label { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px; display: block; }
+    .vital-unit { font-size: 0.65rem; color: #94a3b8; font-weight: 600; }
+
+    /* Estilo IA - Badge superior como el ML MODEL v1.2 de la imagen */
+    .ia-badge-container {
+        background: #f1f5f9;
+        border-radius: 10px;
+        border: 1px solid var(--border-color);
+        padding: 1.25rem;
+        text-align: center;
+        min-height: 80px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .ia-tag {
+        font-size: 0.65rem;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 4px;
+        background: #fff;
+        border: 1px solid var(--border-color);
+        color: var(--text-muted);
+        text-transform: uppercase;
+    }
+
+    /* Listas de prioridad estilo "Prioridad de Atención" de la imagen */
+    .priority-item {
+        border-left: 4px solid;
+        background: #f8fafc;
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 12px;
+    }
+
+    .form-control, .form-select {
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 0.6rem 0.8rem;
+    }
+    
+    .btn-primary {
+        background-color: var(--medical-blue);
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col-md-7">
+        <h2 class="fw-bold mb-0">Módulo de Triaje Digital</h2>
+        <p class="text-muted small mb-0">Análisis operativo basado en protocolos internacionales</p>
+    </div>
+    <div class="col-md-5 text-md-end">
+        <button class="btn btn-white border bg-white shadow-sm me-2 btn-sm">
+            <i class="bi bi-shield-check text-success me-1"></i> Protocolo Seguro
+        </button>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <form method="POST" action="{{ url_for('triaje.nuevo_triaje') }}" id="triajeForm">
+            <div class="card card-clinical">
+                <div class="card-body p-4">
+                    <div class="row mb-4">
+                        <div class="col-md-7">
+                            <label class="section-title">Identificación del Paciente</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                                <select class="form-select border-start-0" id="paciente_id" name="paciente_id" required>
+                                    <option value="">Buscar paciente...</option>
+                                    {% for paciente in pacientes %}
+                                    <option value="{{ paciente.id }}">{{ paciente.apellido }}, {{ paciente.nombre }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-5">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="section-title mb-0">Sugerencia IA</label>
+                                <span class="ia-tag">ML MODEL v1.2</span>
+                            </div>
+                            <div id="urgencia-container" class="ia-badge-container">
+                                <div id="urgencia-badge" class="fw-bold text-muted small text-uppercase">Pendiente de datos</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section-title"><i class="bi bi-activity text-primary me-2"></i>Signos Vitales</div>
+                    <div class="row g-3 mb-4">
+                        {% set vitals = [
+                            ('Presión Art.', 'presion_arterial', '120/80', 'mmHg'),
+                            ('Frec. Card.', 'frecuencia_cardiaca', '75', 'BPM'),
+                            ('Temp.', 'temperatura', '36.6', '°C'),
+                            ('Sat. O₂', 'saturacion_oxigeno', '98', '%')
+                        ] %}
+                        {% for label, name, placeholder, unit in vitals %}
+                        <div class="col-6 col-md-3">
+                            <div class="vital-input-group">
+                                <label class="vital-label">{{ label }}</label>
+                                <div class="d-flex align-items-baseline">
+                                    <input type="text" class="form-control form-control-sm border-0 p-0 shadow-none fw-bold" 
+                                           name="{{ name }}" placeholder="{{ placeholder }}" style="font-size: 1.1rem;">
+                                    <span class="vital-unit ms-1">{{ unit }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="sintomas" class="section-title">Motivo de Consulta</label>
+                        <textarea class="form-control" id="sintomas" name="sintomas" rows="4" required
+                                  placeholder="Describa el cuadro clínico..."></textarea>
+                    </div>
+                </div>
+                <div class="card-footer bg-light border-top-0 p-4 text-end" style="border-radius: 0 0 12px 12px;">
+                    <a href="{{ url_for('triaje.listar_triajes') }}" class="btn btn-white border me-2">Cancelar</a>
+                    <button type="submit" class="btn btn-primary px-4">Guardar Evaluación</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card card-clinical">
+            <div class="card-header bg-white py-3 border-bottom-0">
+                <h6 class="mb-0 fw-bold">Guía de Severidad</h6>
+            </div>
+            <div class="card-body pt-0">
+                <div class="priority-item" style="border-left-color: #ef4444;">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold small">NIVEL 1 - CRÍTICO</span>
+                        <span class="badge bg-danger">Emergencia</span>
+                    </div>
+                    <small class="text-muted d-block mt-1">Atención inmediata (0 min).</small>
+                </div>
+                <div class="priority-item" style="border-left-color: #f59e0b;">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold small">NIVEL 2 - URGENTE</span>
+                        <span class="badge bg-warning text-dark">Alerta</span>
+                    </div>
+                    <small class="text-muted d-block mt-1">Tiempo de espera < 15 min.</small>
+                </div>
+                <div class="priority-item" style="border-left-color: #10b981;">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold small">NIVEL 3 - ESTABLE</span>
+                        <span class="badge bg-success">Normal</span>
+                    </div>
+                    <small class="text-muted d-block mt-1">Atención según demanda.</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="card card-clinical border-0" style="background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%); color: white;">
+            <div class="card-body">
+                <h6 class="fw-bold mb-3 text-info small"><i class="bi bi-info-circle me-2"></i>Recordatorio</h6>
+                <p class="small opacity-75 mb-0">
+                    Todas las evaluaciones son registradas con firma digital del staff médico en turno y son HIPAA Compliant.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}Programación de Turnos | PROYECTOIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stepper-header { font-size: 0.85rem; font-weight: 700; color: #2563eb; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; margin-bottom: 2rem; }
+    .stepper-header::after { content: ""; flex: 1; height: 2px; background: #e2e8f0; margin-left: 15px; }
+
+    .appointment-card { border: none; border-radius: 16px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.05); }
+    .input-group-custom { border-radius: 10px; overflow: hidden; border: 1px solid #cbd5e1; transition: all 0.2s; }
+    .input-group-custom:focus-within { border-color: #2563eb; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1); }
+
+    .ai-info-panel { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 12px; padding: 1.25rem; }
+    .ai-info-panel i { font-size: 1.5rem; color: #0ea5e9; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-9 mx-auto">
+        <div class="d-flex justify-content-between align-items-end mb-4">
+            <div>
+                <h2 class="fw-bold text-dark mb-1">Programar Nueva Cita</h2>
+                <p class="text-muted mb-0 small"><i class="bi bi-robot me-1"></i> El sistema analizará automáticamente el riesgo de No-Show tras la creación.</p>
+            </div>
+            <a href="{{ url_for('citas.listar_citas') }}" class="btn btn-light btn-sm border text-muted">
+                <i class="bi bi-x-lg me-1"></i> Cancelar Operación
+            </a>
+        </div>
+
+        <div class="card appointment-card overflow-hidden">
+            <div class="card-body p-4 p-md-5">
+                <form method="POST" action="{{ url_for('citas.nueva_cita') }}" id="appointmentForm">
+
+                    <div class="stepper-header">01. Identificación de Actores</div>
+                    <div class="row g-4 mb-5">
+                        <div class="col-md-6">
+                            <label for="paciente_id" class="form-label small fw-bold">Paciente Asignado *</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0"><i class="bi bi-person-search"></i></span>
+                                <select class="form-select border-start-0 py-2" id="paciente_id" name="paciente_id" required>
+                                    <option value="">Buscar en base de datos...</option>
+                                    {% for paciente in pacientes %}
+                                    <option value="{{ paciente.id }}"
+                                            {% if request.args.get('paciente_id')|int == paciente.id %}selected{% endif %}>
+                                        {{ paciente.apellido }}, {{ paciente.nombre }} — ({{ paciente.email }})
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="medico_id" class="form-label small fw-bold">Profesional de Salud *</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0"><i class="bi bi-heart-pulse"></i></span>
+                                <select class="form-select border-start-0 py-2" id="medico_id" name="medico_id" required>
+                                    <option value="">Seleccionar facultativo...</option>
+                                    {% for medico in medicos %}
+                                    <option value="{{ medico.id }}">
+                                        Dr. {{ medico.apellido }} — {{ medico.especialidad }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stepper-header">02. Programación y Motivo</div>
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-4">
+                            <label for="fecha_hora" class="form-label small fw-bold">Fecha y Hora de Inicio *</label>
+                            <input type="datetime-local" class="form-control py-2 shadow-none" id="fecha_hora" name="fecha_hora" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="duracion_estimada" class="form-label small fw-bold">Bloque de Tiempo (min)</label>
+                            <div class="input-group">
+                                <select class="form-select py-2" id="duracion_estimada" name="duracion_estimada">
+                                    <option value="15">15 min (Consulta rápida)</option>
+                                    <option value="30" selected>30 min (Estándar)</option>
+                                    <option value="45">45 min (Evaluación)</option>
+                                    <option value="60">60 min (Especializada)</option>
+                                    <option value="120">120 min (Procedimiento)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <div class="w-100 ai-info-panel py-2 px-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="bi bi-cloud-sun fs-5"></i>
+                                    <span class="small fw-medium text-dark">Data Ambiental Activa</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-5">
+                        <label for="motivo" class="form-label small fw-bold">Observaciones / Motivo de Consulta *</label>
+                        <textarea class="form-control shadow-none" id="motivo" name="motivo" rows="4" required
+                                  placeholder="Ej: Seguimiento post-operatorio, dolor lumbar persistente..."></textarea>
+                    </div>
+
+                    <div class="bg-light rounded-4 p-4 border border-light-subtle d-flex flex-wrap flex-md-nowrap align-items-center gap-4">
+                        <div class="flex-grow-1">
+                            <h6 class="fw-bold mb-1 small text-primary text-uppercase letter-spacing-1">Optimización Basada en Datos</h6>
+                            <p class="mb-0 text-muted small">
+                                Al confirmar, el sistema integrará variables externas como el <strong>pronóstico climático local</strong> y <strong>festivos nacionales</strong> para calcular la probabilidad de asistencia.
+                            </p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary px-5 py-2 fw-bold shadow">
+                                <i class="bi bi-calendar-check me-2"></i>Agendar Cita
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Establecer fecha y hora mínima como ahora
+        const now = new Date();
+        const localDateTime = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        const dtField = document.getElementById('fecha_hora');
+
+        dtField.min = localDateTime;
+
+        // Sugerir el próximo slot útil (ej: Mañana a las 09:00)
+        if (!dtField.value) {
+            const tomorrow = new Date(now);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            tomorrow.setHours(9, 0, 0, 0);
+            const tomorrowLocal = new Date(tomorrow.getTime() - tomorrow.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+            dtField.value = tomorrowLocal;
+        }
+
+        // Efecto visual al interactuar
+        const formInputs = document.querySelectorAll('.form-control, .form-select');
+        formInputs.forEach(input => {
+            input.addEventListener('focus', () => {
+                input.closest('.input-group')?.classList.add('border-primary');
+            });
+            input.addEventListener('blur', () => {
+                input.closest('.input-group')?.classList.remove('border-primary');
+            });
+        });
+    });
+</script>
+{% endblock %}

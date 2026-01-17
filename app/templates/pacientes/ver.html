@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}Expediente Digital: {{ paciente.nombre }} {{ paciente.apellido }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .patient-header-card { border: none; border-radius: 16px; background: #fff; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+    .status-pill { padding: 0.4rem 1rem; border-radius: 50rem; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+
+    /* Indicadores de Triaje Profesional */
+    .urgencia-rojo { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+    .urgencia-amarillo { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    .urgencia-verde { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+
+    /* Tarjetas de Información Médica */
+    .medical-info-card { border-radius: 12px; border: none; transition: transform 0.2s; }
+    .alert-card { border-left: 5px solid #ef4444; background: #fff5f5; }
+    .chronic-card { border-left: 5px solid #3b82f6; background: #f0f7ff; }
+
+    .vitals-box { font-size: 0.85rem; background: #fff; border-radius: 8px; padding: 5px 10px; border: 1px solid #e2e8f0; display: inline-block; margin-right: 5px; }
+    .table-clinical thead { font-size: 0.7rem; text-transform: uppercase; color: #64748b; background: #f8fafc; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card patient-header-card">
+                <div class="card-body p-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-auto text-center mb-3 mb-md-0">
+                            <div class="rounded-circle bg-light d-flex align-items-center justify-content-center mx-auto shadow-sm" style="width: 100px; height: 100px;">
+                                <span class="h1 mb-0 fw-bold text-primary">{{ paciente.nombre[0] }}{{ paciente.apellido[0] }}</span>
+                            </div>
+                        </div>
+                        <div class="col-md">
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                <h2 class="fw-bold mb-0">{{ paciente.nombre }} {{ paciente.apellido }}</h2>
+                                <span class="badge bg-light text-dark border">ID: #{{ paciente.id }}</span>
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Sanguíneo: {{ paciente.grupo_sanguineo or 'N/R' }}</span>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-auto"><small class="text-muted"><i class="bi bi-calendar3 me-1"></i> {{ paciente.edad() }} años</small></div>
+                                <div class="col-auto"><small class="text-muted"><i class="bi bi-gender-ambiguous me-1"></i> {{ paciente.genero }}</small></div>
+                                <div class="col-auto"><small class="text-muted"><i class="bi bi-geo-alt me-1"></i> {{ paciente.ciudad or 'Sin ciudad' }}</small></div>
+                                <div class="col-auto"><small class="text-muted"><i class="bi bi-clock-history me-1"></i> Registro: {{ paciente.fecha_registro.strftime('%d/%m/%Y') }}</small></div>
+                            </div>
+                        </div>
+                        <div class="col-md-auto mt-3 mt-md-0">
+                            <div class="d-flex gap-2">
+                                <a href="{{ url_for('pacientes.editar_paciente', id=paciente.id) }}" class="btn btn-outline-secondary btn-sm px-3">
+                                    <i class="bi bi-pencil me-1"></i> Editar
+                                </a>
+                                <a href="{{ url_for('citas.nueva_cita', paciente_id=paciente.id) }}" class="btn btn-primary btn-sm px-3 shadow-sm">
+                                    <i class="bi bi-calendar-plus me-1"></i> Agendar Cita
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <h6 class="fw-bold text-uppercase small text-muted mb-3">Alertas y Condiciones</h6>
+
+            <div class="card medical-info-card alert-card mb-3">
+                <div class="card-body">
+                    <h6 class="fw-bold text-danger mb-2"><i class="bi bi-exclamation-octagon-fill me-2"></i>Alergias Conocidas</h6>
+                    <p class="small mb-0 fw-medium">{{ paciente.alergias or 'Sin alergias reportadas.' }}</p>
+                </div>
+            </div>
+
+            <div class="card medical-info-card chronic-card mb-3">
+                <div class="card-body">
+                    <h6 class="fw-bold text-primary mb-2"><i class="bi bi-activity me-2"></i>Condiciones Crónicas</h6>
+                    <p class="small mb-0 fw-medium">{{ paciente.condiciones_cronicas or 'No presenta condiciones crónicas.' }}</p>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h6 class="fw-bold small text-muted text-uppercase mb-3">Tratamiento Actual</h6>
+                    <div class="p-3 bg-light rounded-3">
+                        <p class="small mb-0"><i class="bi bi-capsule-pill me-2"></i>{{ paciente.medicamentos_actuales or 'Sin medicación activa.' }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm bg-dark text-white">
+                <div class="card-body p-4">
+                    <h6 class="fw-bold mb-3">Contacto de Paciente</h6>
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="bg-secondary bg-opacity-25 rounded p-2 me-3"><i class="bi bi-telephone"></i></div>
+                        <div class="small">{{ paciente.telefono or 'No disponible' }}</div>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <div class="bg-secondary bg-opacity-25 rounded p-2 me-3"><i class="bi bi-envelope"></i></div>
+                        <div class="small text-truncate">{{ paciente.email }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-calendar-check me-2 text-primary"></i>Historial de Consultas</h6>
+                    <a href="{{ url_for('citas.listar_citas', paciente_id=paciente.id) }}" class="small text-decoration-none">Ver todo</a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        {% if citas %}
+                        <table class="table table-hover align-middle mb-0 table-clinical">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">Fecha y Hora</th>
+                                    <th>Facultativo</th>
+                                    <th>Motivo / Diagnóstico</th>
+                                    <th class="text-center">Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for cita in citas %}
+                                <tr>
+                                    <td class="ps-4 fw-medium small">{{ cita.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</td>
+                                    <td>
+                                        <div class="small fw-bold">{{ cita.medico.nombre }} {{ cita.medico.apellido }}</div>
+                                        <div class="text-muted" style="font-size: 0.65rem;">{{ cita.medico.especialidad }}</div>
+                                    </td>
+                                    <td class="small">{{ cita.motivo[:60] }}...</td>
+                                    <td class="text-center">
+                                        {% set badge_map = {'completada': 'bg-success', 'programada': 'bg-primary', 'cancelada': 'bg-danger'} %}
+                                        <span class="status-pill {{ badge_map.get(cita.estado, 'bg-warning') }} bg-opacity-10 {{ badge_map.get(cita.estado, 'bg-warning')|replace('bg-', 'text-') }}">
+                                            {{ cita.estado }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        {% else %}
+                        <div class="p-4 text-center text-muted">
+                            <p class="small mb-0">No se registran citas previas para este paciente.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-heart-pulse me-2 text-danger"></i>Evaluaciones de Triaje</h6>
+                    <a href="{{ url_for('triaje.nuevo_triaje', paciente_id=paciente.id) }}" class="btn btn-danger btn-sm">
+                        <i class="bi bi-plus-circle me-1"></i>Nuevo Registro
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        {% if triajes %}
+                        <table class="table table-hover align-middle mb-0 table-clinical">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">Evaluado el</th>
+                                    <th>Nivel Urgencia</th>
+                                    <th>Signos Vitales</th>
+                                    <th class="pe-4">Observaciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for triaje in triajes %}
+                                <tr>
+                                    <td class="ps-4 small">{{ triaje.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</td>
+                                    <td>
+                                        <span class="status-pill urgencia-{{ triaje.nivel_urgencia }}">
+                                            {{ triaje.nivel_urgencia|upper }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="vitals-box"><i class="bi bi-thermometer-half text-danger me-1"></i>{{ triaje.temperatura }}°C</div>
+                                        <div class="vitals-box"><i class="bi bi-droplet-half text-primary me-1"></i>{{ triaje.presion_arterial }}</div>
+                                    </td>
+                                    <td class="small text-muted pe-4">{{ triaje.sintomas[:50] }}...</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        {% else %}
+                        <div class="p-5 text-center">
+                            <i class="bi bi-clipboard2-pulse fs-1 text-muted opacity-25"></i>
+                            <p class="text-muted small mt-2">Requiere realizar triaje inicial para establecer signos vitales base.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

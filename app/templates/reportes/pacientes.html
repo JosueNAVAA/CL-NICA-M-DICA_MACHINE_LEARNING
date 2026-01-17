@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+
+{% block title %}Análisis Demográfico de Pacientes | PROYECTOIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --gender-male: #3b82f6;
+        --gender-female: #ec4899;
+        --gender-other: #64748b;
+        --ui-bg: #f8fafc;
+    }
+
+    .demo-container { background-color: var(--ui-bg); min-height: 100vh; padding: 2rem 1.5rem; }
+
+    /* Cards de Métricas */
+    .metric-card { border: none; border-radius: 12px; background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border-bottom: 3px solid transparent; transition: all 0.3s ease; }
+    .metric-card:hover { transform: translateY(-3px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+    .border-primary-subtle { border-bottom-color: var(--gender-male); }
+    .border-success-subtle { border-bottom-color: #10b981; }
+
+    /* Gráficos y Tablas */
+    .viz-card { border: none; border-radius: 16px; background: white; height: 100%; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+    .card-header-clean { background: transparent; border-bottom: 1px solid #f1f5f9; padding: 1.25rem; }
+
+    .table-clean thead th {
+        background-color: #f8fafc;
+        text-transform: uppercase;
+        font-size: 0.7rem;
+        letter-spacing: 0.05em;
+        color: #64748b;
+        border-top: none;
+    }
+
+    .progress-thin { height: 6px; border-radius: 10px; background-color: #f1f5f9; margin-top: 4px; }
+    .badge-gender { font-size: 0.75rem; padding: 0.4em 0.8em; border-radius: 6px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="demo-container">
+    <div class="d-flex justify-content-between align-items-center mb-5">
+        <div>
+            <h2 class="fw-bold text-dark mb-1">Inteligencia Demográfica</h2>
+            <p class="text-muted mb-0"><i class="bi bi-info-circle me-1"></i> Análisis de composición de la base de pacientes instalada.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-white border shadow-sm btn-sm px-3" onclick="window.print()">
+                <i class="bi bi-printer me-2"></i>Imprimir Ficha
+            </button>
+            <a href="{{ url_for('reportes.exportar_csv', tipo='pacientes') }}" class="btn btn-primary btn-sm px-4 shadow-sm">
+                <i class="bi bi-file-earmark-spreadsheet me-2"></i>Exportar Datos
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-md-3">
+            <div class="card metric-card border-primary-subtle p-3">
+                <div class="text-muted small fw-bold text-uppercase mb-1">Censo Total</div>
+                <h3 class="fw-bold mb-0 text-dark">{{ pacientes|length }}</h3>
+                <div class="small text-muted">Pacientes registrados</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card metric-card border-success-subtle p-3">
+                <div class="text-muted small fw-bold text-uppercase mb-1">Media de Edad</div>
+                <h3 class="fw-bold mb-0 text-dark">
+                    {% if edades %}{{ (edades|sum / edades|length)|round|int }}{% else %}0{% endif %} <span class="fs-6 fw-normal text-muted">años</span>
+                </h3>
+                <div class="small text-muted">Promedio poblacional</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card metric-card p-3" style="border-bottom-color: #06b6d4;">
+                <div class="text-muted small fw-bold text-uppercase mb-1">Tasa de Actividad</div>
+                {% set activos = pacientes|selectattr('activo')|list|length %}
+                <h3 class="fw-bold mb-0 text-dark">{{ activos }}</h3>
+                <div class="small text-success fw-bold">
+                    {% if pacientes|length > 0 %}{{ (activos / pacientes|length * 100)|round(1) }}% del total{% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card metric-card p-3" style="border-bottom-color: #f59e0b;">
+                <div class="text-muted small fw-bold text-uppercase mb-1">Alcance Geográfico</div>
+                <h3 class="fw-bold mb-0 text-dark">{{ ciudades|length }}</h3>
+                <div class="small text-muted">Ciudades únicas</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-lg-7">
+            <div class="card viz-card">
+                <div class="card-header card-header-clean d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0 text-dark">Estructura por Grupos de Edad</h6>
+                    <span class="badge bg-light text-dark border">Población Activa</span>
+                </div>
+                <div class="card-body">
+                    <canvas id="chartHistogramaEdad" height="220"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card viz-card">
+                <div class="card-header card-header-clean">
+                    <h6 class="fw-bold mb-0 text-dark">Balance de Género</h6>
+                </div>
+                <div class="card-body d-flex flex-column justify-content-center">
+                    <div style="max-height: 250px;">
+                        <canvas id="chartDistribucionGenero"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card viz-card shadow-sm">
+                <div class="card-header card-header-clean">
+                    <h6 class="fw-bold mb-0">Densidad por Ubicación (Top 10)</h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-clean table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">Ciudad / Región</th>
+                                <th>Volumen</th>
+                                <th class="pe-4 text-end">Distribución</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ciudad in ciudades[:10] %}
+                            <tr>
+                                <td class="ps-4 fw-medium text-dark">{{ ciudad.ciudad or 'No Registrada' }}</td>
+                                <td class="fw-bold">{{ ciudad.total }}</td>
+                                <td class="pe-4">
+                                    {% set pct = (ciudad.total / pacientes|length * 100)|round(1) if pacientes|length > 0 else 0 %}
+                                    <div class="d-flex align-items-center justify-content-end gap-2">
+                                        <div class="flex-grow-1" style="max-width: 80px;">
+                                            <div class="progress progress-thin">
+                                                <div class="progress-bar bg-primary" style="width: {{ pct }}%"></div>
+                                            </div>
+                                        </div>
+                                        <span class="small fw-bold text-muted" style="min-width: 40px;">{{ pct }}%</span>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card viz-card shadow-sm">
+                <div class="card-header card-header-clean">
+                    <h6 class="fw-bold mb-0">Desglose por Identidad de Género</h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-clean table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">Categoría</th>
+                                <th class="text-center">Total Pacientes</th>
+                                <th class="text-end pe-4">Representación</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for genero in generos %}
+                            <tr>
+                                <td class="ps-4">
+                                    <span class="badge-gender fw-bold
+                                        {% if genero.genero == 'Masculino' %}bg-primary-subtle text-primary border border-primary-subtle
+                                        {% elif genero.genero == 'Femenino' %}bg-danger-subtle text-danger border border-danger-subtle
+                                        {% else %}bg-secondary-subtle text-secondary border border-secondary-subtle{% endif %}">
+                                        {{ genero.genero }}
+                                    </span>
+                                </td>
+                                <td class="text-center fw-bold">{{ genero.total }}</td>
+                                <td class="text-end pe-4 fw-medium text-muted">
+                                    {{ (genero.total / pacientes|length * 100)|round(1) if pacientes|length > 0 else 0 }}%
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-footer bg-white border-0 text-center py-4">
+                    <p class="small text-muted mb-0"><i class="bi bi-lightbulb me-1"></i> El segmento mayoritario es
+                    <strong>
+                        {% if generos %}{{ generos|sort(attribute='total', reverse=true)|first|attr('genero') }}{% endif %}
+                    </strong>.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Configuración Global de Chart.js
+        Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+        Chart.defaults.color = '#64748b';
+
+        // 1. Gráfico de Género (Doughnut con estilo moderno)
+        const labelsGenero = [];
+        const dataGenero = [];
+        {% for g in generos %}
+            labelsGenero.push("{{ g.genero }}");
+            dataGenero.push({{ g.total }});
+        {% endfor %}
+
+        new Chart(document.getElementById('chartDistribucionGenero'), {
+            type: 'doughnut',
+            data: {
+                labels: labelsGenero,
+                datasets: [{
+                    data: dataGenero,
+                    backgroundColor: ['#3b82f6', '#ec4899', '#94a3b8'],
+                    hoverOffset: 20,
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20 } }
+                },
+                cutout: '70%'
+            }
+        });
+
+        // 2. Histograma de Edades (Pirámide/Distribución)
+        const rawEdades = {{ edades|tojson if edades else '[]' }};
+        const bins = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+        const histData = new Array(bins.length - 1).fill(0);
+
+        rawEdades.forEach(edad => {
+            for (let i = 0; i < bins.length - 1; i++) {
+                if (edad >= bins[i] && edad < bins[i+1]) {
+                    histData[i]++;
+                    break;
+                }
+            }
+        });
+
+        new Chart(document.getElementById('chartHistogramaEdad'), {
+            type: 'bar',
+            data: {
+                labels: bins.slice(0, -1).map((b, i) => `${b}-${bins[i+1]} años`),
+                datasets: [{
+                    label: 'Volumen de Pacientes',
+                    data: histData,
+                    backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                    borderColor: '#3b82f6',
+                    borderWidth: 2,
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true, grid: { borderDash: [5, 5] } },
+                    x: { grid: { display: false } }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+    });
+</script>
+{% endblock %}

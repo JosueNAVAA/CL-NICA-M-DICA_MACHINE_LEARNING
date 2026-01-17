@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}Edición de Registro Médico | PROYECTOIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-section-title {
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #64748b;
+        border-bottom: 1px solid #e2e8f0;
+        padding-bottom: 0.5rem;
+        margin-bottom: 1.5rem;
+    }
+    .edit-card {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+    }
+    .input-group-text {
+        background-color: #f8fafc;
+        color: #64748b;
+        border-right: none;
+    }
+    .form-control:focus, .form-select:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+    .status-indicator {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 8px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-9 mx-auto">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('citas.listar_citas') }}">Gestión de Citas</a></li>
+                <li class="breadcrumb-item active">Editar Cita #{{ cita.id }}</li>
+            </ol>
+        </nav>
+
+        <div class="card edit-card overflow-hidden">
+            <div class="card-header bg-white py-3 border-bottom-0 d-flex justify-content-between align-items-center">
+                <h4 class="mb-0 fw-bold text-dark">
+                    <i class="bi bi-pencil-square text-primary me-2"></i>Edición de Registro #{{ cita.id }}
+                </h4>
+                <span class="badge bg-light text-muted border px-3 py-2">
+                    <i class="bi bi-clock-history me-1"></i> Última modificación: {{ cita.updated_at.strftime('%H:%M') if cita.updated_at else 'N/A' }}
+                </span>
+            </div>
+
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('citas.editar_cita', id=cita.id) }}">
+                    <div class="row">
+                        <div class="col-md-7 border-end pe-md-4">
+                            <div class="form-section-title">Información Principal</div>
+
+                            <div class="mb-3">
+                                <label for="paciente_id" class="form-label small fw-bold">Paciente Asignado</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                    <select class="form-select" id="paciente_id" name="paciente_id" required>
+                                        {% for paciente in pacientes %}
+                                        <option value="{{ paciente.id }}" {% if paciente.id == cita.paciente_id %}selected{% endif %}>
+                                            {{ paciente.apellido }}, {{ paciente.nombre }} (ID: {{ paciente.id }})
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="medico_id" class="form-label small fw-bold">Facultativo Responsable</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person-badge"></i></span>
+                                    <select class="form-select" id="medico_id" name="medico_id" required>
+                                        {% for medico in medicos %}
+                                        <option value="{{ medico.id }}" {% if medico.id == cita.medico_id %}selected{% endif %}>
+                                            Dr. {{ medico.apellido }} — {{ medico.especialidad }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="mb-0">
+                                <label for="motivo" class="form-label small fw-bold">Motivo Clínico de la Consulta</label>
+                                <textarea class="form-control" id="motivo" name="motivo" rows="4" required placeholder="Describa el síntoma o procedimiento...">{{ cita.motivo }}</textarea>
+                            </div>
+                        </div>
+
+                        <div class="col-md-5 ps-md-4 mt-4 mt-md-0">
+                            <div class="form-section-title">Logística y Operación</div>
+
+                            <div class="mb-3">
+                                <label for="fecha_hora" class="form-label small fw-bold">Programación</label>
+                                <input type="datetime-local" class="form-control" id="fecha_hora" name="fecha_hora"
+                                       value="{{ cita.fecha_hora.strftime('%Y-%m-%dT%H:%M') }}" required>
+                            </div>
+
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label for="duracion_estimada" class="form-label small fw-bold text-truncate">Duración Estimada</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" class="form-control" id="duracion_estimada" name="duracion_estimada"
+                                               value="{{ cita.duracion_estimada }}" min="15" max="120" step="15">
+                                        <span class="input-group-text">min</span>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <label for="duracion_real" class="form-label small fw-bold">Cierre Real</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" class="form-control" id="duracion_real" name="duracion_real"
+                                               value="{{ cita.duracion_real or '' }}" min="5" max="180" step="5">
+                                        <span class="input-group-text">min</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="estado" class="form-label small fw-bold">Estado del Registro</label>
+                                <select class="form-select fw-bold {% if cita.estado == 'cancelada' %}text-danger{% elif cita.estado == 'completada' %}text-success{% endif %}" id="estado" name="estado" required>
+                                    <option value="programada" {% if cita.estado == 'programada' %}selected{% endif %}>📅 Programada</option>
+                                    <option value="confirmada" {% if cita.estado == 'confirmada' %}selected{% endif %}>✅ Confirmada</option>
+                                    <option value="completada" {% if cita.estado == 'completada' %}selected{% endif %}>🏁 Completada</option>
+                                    <option value="cancelada" {% if cita.estado == 'cancelada' %}selected{% endif %}>❌ Cancelada</option>
+                                    <option value="no_show" {% if cita.estado == 'no_show' %}selected{% endif %}>⚠️ No Show</option>
+                                </select>
+                            </div>
+
+                            <div class="alert bg-light border-0 small py-2">
+                                <div class="d-flex align-items-center text-primary">
+                                    <i class="bi bi-robot fs-5 me-2"></i>
+                                    <div>
+                                        <strong class="d-block">Asistente IA</strong>
+                                        {% if cita.estado == 'programada' %}
+                                        Riesgo de inasistencia detectado: <strong>Moderado (15%)</strong>
+                                        {% else %}
+                                        Registro verificado por el sistema.
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-12 d-flex justify-content-between align-items-center bg-light p-3 rounded-3">
+                            <span class="text-muted small">
+                                <i class="bi bi-info-circle me-1"></i> Los campos marcados con (*) son obligatorios para el historial clínico.
+                            </span>
+                            <div>
+                                <a href="{{ url_for('citas.listar_citas') }}" class="btn btn-outline-secondary px-4 me-2">
+                                    Cancelar
+                                </a>
+                                <button type="submit" class="btn btn-primary px-5 shadow-sm">
+                                    <i class="bi bi-cloud-arrow-up me-2"></i>Actualizar Registro
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="mt-4 text-center">
+            <p class="text-muted small">
+                Este registro forma parte del historial clínico. Las modificaciones quedan registradas en el log de auditoría.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Actualizar Expediente: {{ paciente.nombre }} {{ paciente.apellido }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .clinical-card { border: none; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); overflow: hidden; }
+    .card-header-clinical { background: #ffffff; border-bottom: 2px solid #f1f5f9; padding: 1.5rem; }
+    .form-section-title { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; margin-bottom: 1.25rem; display: flex; align-items: center; }
+    .form-section-title::after { content: ""; flex: 1; height: 1px; background: #e2e8f0; margin-left: 1rem; }
+
+    .clinical-input { border-radius: 8px; border: 1px solid #cbd5e1; padding: 0.6rem 0.75rem; transition: all 0.2s; }
+    .clinical-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1); }
+
+    .alert-input { border-left: 4px solid #ef4444 !important; background-color: #fffafb; }
+    .blood-group-badge { background: #fee2e2; color: #b91c1c; font-weight: 700; border-radius: 6px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-lg-10 mx-auto">
+            <nav aria-label="breadcrumb" class="mb-3">
+                <ol class="breadcrumb small">
+                    <li class="breadcrumb-item"><a href="{{ url_for('pacientes.listar_pacientes') }}" class="text-decoration-none">Directorio de Pacientes</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('pacientes.ver_paciente', id=paciente.id) }}" class="text-decoration-none">Expediente #{{ paciente.id }}</a></li>
+                    <li class="breadcrumb-item active">Edición de Datos</li>
+                </ol>
+            </nav>
+
+            <div class="card clinical-card">
+                <div class="card-header-clinical d-flex justify-content-between align-items-center">
+                    <div>
+                        <h4 class="fw-bold text-dark mb-0">Actualización de Expediente</h4>
+                        <p class="text-muted small mb-0">Paciente: <span class="fw-bold">{{ paciente.nombre }} {{ paciente.apellido }}</span></p>
+                    </div>
+                    <span class="badge bg-light text-dark border px-3 py-2">ID: {{ paciente.id }}</span>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+                    <form method="POST" action="{{ url_for('pacientes.editar_paciente', id=paciente.id) }}">
+
+                        <div class="form-section-title"><i class="bi bi-person-vcard me-2"></i> Datos de Identidad</div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Nombres *</label>
+                                <input type="text" class="form-control clinical-input" name="nombre" value="{{ paciente.nombre }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Apellidos *</label>
+                                <input type="text" class="form-control clinical-input" name="apellido" value="{{ paciente.apellido }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Fecha de Nacimiento *</label>
+                                <input type="date" class="form-control clinical-input" name="fecha_nacimiento" value="{{ paciente.fecha_nacimiento }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Género Biológico *</label>
+                                <select class="form-select clinical-input" name="genero" required>
+                                    <option value="Masculino" {% if paciente.genero =='Masculino' %}selected{% endif %}>Masculino</option>
+                                    <option value="Femenino" {% if paciente.genero =='Femenino' %}selected{% endif %}>Femenino</option>
+                                    <option value="Otro" {% if paciente.genero =='Otro' %}selected{% endif %}>Otro</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold text-danger">Grupo Sanguíneo</label>
+                                <select class="form-select clinical-input fw-bold" name="grupo_sanguineo">
+                                    <option value="">No Registrado</option>
+                                    {% for grupo in ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'] %}
+                                    <option value="{{ grupo }}" {% if paciente.grupo_sanguineo == grupo %}selected{% endif %}>{{ grupo }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-section-title"><i class="bi bi-geo-alt me-2"></i> Localización y Contacto</div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Correo Electrónico *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-envelope small"></i></span>
+                                    <input type="email" class="form-control clinical-input" name="email" value="{{ paciente.email }}" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Teléfono de Contacto</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-telephone small"></i></span>
+                                    <input type="tel" class="form-control clinical-input" name="telefono" value="{{ paciente.telefono or '' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label small fw-bold">Dirección de Residencia</label>
+                                <input type="text" class="form-control clinical-input" name="direccion" value="{{ paciente.direccion or '' }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Ciudad</label>
+                                <input type="text" class="form-control clinical-input" name="ciudad" value="{{ paciente.ciudad or '' }}">
+                            </div>
+                        </div>
+
+                        <div class="form-section-title text-danger"><i class="bi bi-exclamation-triangle me-2"></i> Perfil Clínico Crítico</div>
+                        <div class="row g-3 mb-5">
+                            <div class="col-12">
+                                <label class="form-label small fw-bold text-danger">Alergias Conocidas</label>
+                                <textarea class="form-control clinical-input alert-input" name="alergias" rows="2" placeholder="Describa alergias a medicamentos, alimentos o sustancias...">{{ paciente.alergias or '' }}</textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Condiciones Crónicas</label>
+                                <textarea class="form-control clinical-input" name="condiciones_cronicas" rows="3" placeholder="Diabetes, Hipertensión, etc.">{{ paciente.condiciones_cronicas or '' }}</textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Medicamentos Actuales</label>
+                                <textarea class="form-control clinical-input" name="medicamentos_actuales" rows="3" placeholder="Nombre de fármacos y dosis...">{{ paciente.medicamentos_actuales or '' }}</textarea>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-center bg-light p-4 rounded-3">
+                            <p class="text-muted small mb-3 mb-md-0">
+                                <i class="bi bi-info-circle me-1"></i> Al actualizar, los cambios quedarán registrados en la auditoría del sistema.
+                            </p>
+                            <div class="d-flex gap-2 w-100 w-md-auto">
+                                <a href="{{ url_for('pacientes.ver_paciente', id=paciente.id) }}" class="btn btn-outline-secondary px-4 fw-bold flex-grow-1">
+                                    Cancelar
+                                </a>
+                                <button type="submit" class="btn btn-primary px-4 fw-bold shadow-sm flex-grow-1">
+                                    <i class="bi bi-save me-2"></i>Guardar Cambios
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

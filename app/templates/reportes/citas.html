@@ -1,0 +1,192 @@
+{% extends "layout.html" %}
+
+{% block title %}Reporte Analítico de Citas{% endblock %}
+
+{% block extra_css %}
+<style>
+    .report-card { border: none; border-radius: 12px; box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075); }
+    .kpi-card { border: none; border-radius: 10px; transition: transform 0.2s; border-left: 4px solid; }
+    .kpi-total { border-left-color: #0d6efd; background: #f8fbff; }
+    .kpi-success { border-left-color: #198754; background: #f8fff9; }
+    .kpi-warning { border-left-color: #fbc02d; background: #fffdf5; }
+
+    .table-clinical { font-size: 0.9rem; }
+    .table-clinical thead th { background-color: #f8fafc; color: #64748b; font-weight: 600; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; border-top: none; }
+
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    .filter-section { background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; }
+
+    .avatar-sm { width: 24px; height: 24px; font-size: 0.6rem; border-radius: 50%; background: #f1f5f9; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #475569; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-dark mb-1">Gestión de Indicadores: Citas</h2>
+            <p class="text-muted small mb-0">
+                <i class="fas fa-calendar-alt me-1"></i>
+                Periodo: {{ fecha_inicio if fecha_inicio else 'Inicio' }} al {{ fecha_fin if fecha_fin else 'Hoy' }}
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-primary btn-sm px-3" onclick="window.print()">
+                <i class="fas fa-print me-2"></i>Imprimir
+            </button>
+            <div class="dropdown">
+                <button class="btn btn-success btn-sm px-3 dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <i class="fas fa-file-export me-2"></i>Exportar
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                    <li><a class="dropdown-item" href="{{ url_for('reportes.exportar_csv') }}?tipo=citas&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}"><i class="fas fa-file-csv me-2 text-muted"></i>CSV</a></li>
+                    <li><a class="dropdown-item" href="#"><i class="fas fa-file-pdf me-2 text-muted"></i>PDF</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="card filter-section mb-4 shadow-sm">
+        <div class="card-body p-4">
+            <form method="GET" action="{{ url_for('reportes.reporte_citas') }}" class="row g-3 align-items-end">
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold text-muted text-uppercase">Desde</label>
+                    <input type="date" class="form-control form-control-sm" name="fecha_inicio" value="{{ fecha_inicio }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold text-muted text-uppercase">Hasta</label>
+                    <input type="date" class="form-control form-control-sm" name="fecha_fin" value="{{ fecha_fin }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted text-uppercase">Médico Especialista</label>
+                    <select class="form-select form-select-sm" name="medico_id">
+                        <option value="">Todos los médicos</option>
+                        {% for medico in medicos %}
+                        <option value="{{ medico.id }}" {% if medico_id == medico.id|string %}selected{% endif %}>
+                            Dr. {{ medico.nombre }} {{ medico.apellido }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold text-muted text-uppercase">Estado</label>
+                    <select class="form-select form-select-sm" name="estado">
+                        <option value="">Todos los estados</option>
+                        <option value="programada" {% if estado == 'programada' %}selected{% endif %}>Programada</option>
+                        <option value="confirmada" {% if estado == 'confirmada' %}selected{% endif %}>Confirmada</option>
+                        <option value="completada" {% if estado == 'completada' %}selected{% endif %}>Completada</option>
+                        <option value="cancelada" {% if estado == 'cancelada' %}selected{% endif %}>Cancelada</option>
+                        <option value="no_show" {% if estado == 'no_show' %}selected{% endif %}>No Show</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm flex-grow-1 fw-bold">Filtrar</button>
+                    <a href="{{ url_for('reportes.reporte_citas') }}" class="btn btn-light btn-sm border">Limpiar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if citas %}
+    <div class="row mb-4 g-3">
+        <div class="col-md-4">
+            <div class="card kpi-card kpi-total p-3">
+                <div class="text-muted small fw-bold text-uppercase">Total Citas</div>
+                <div class="h3 fw-bold mb-0 text-primary">{{ citas|length }}</div>
+                <div class="small text-muted">En el periodo actual</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card kpi-card kpi-success p-3">
+                <div class="text-muted small fw-bold text-uppercase">Atenciones Realizadas</div>
+                {% set completadas = citas|selectattr('estado', 'equalto', 'completada')|list|length %}
+                <div class="h3 fw-bold mb-0 text-success">{{ completadas }}</div>
+                <div class="small fw-bold text-success">
+                    {% if citas|length > 0 %}
+                    {{ ((completadas / citas|length) * 100)|round(1) }}% de tasa de éxito
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card kpi-card kpi-warning p-3">
+                <div class="text-muted small fw-bold text-uppercase">Inasistencias (No-Show)</div>
+                {% set noshow = citas|selectattr('estado', 'equalto', 'no_show')|list|length %}
+                <div class="h3 fw-bold mb-0 text-warning">{{ noshow }}</div>
+                <div class="small text-muted">Requieren seguimiento</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card report-card shadow-sm border-0">
+        <div class="card-header bg-white py-3 border-0">
+            <h6 class="mb-0 fw-bold text-dark">Detalle de Consultas Encontradas</h6>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle table-clinical mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">ID</th>
+                            <th>Fecha/Hora</th>
+                            <th>Paciente</th>
+                            <th>Médico</th>
+                            <th>Estado</th>
+                            <th class="text-center">Duración</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cita in citas %}
+                        <tr>
+                            <td class="ps-4 text-muted small">#{{ cita.id }}</td>
+                            <td class="fw-medium">
+                                {{ cita.fecha_hora.strftime('%d/%m/%Y') }}
+                                <span class="text-muted small ms-1">{{ cita.fecha_hora.strftime('%H:%M') }}</span>
+                            </td>
+                            <td class="fw-bold text-dark">
+                                {{ cita.paciente.nombre }} {{ cita.paciente.apellido }}
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="avatar-sm me-2">DR</div>
+                                    <span class="small">Dr. {{ cita.medico.apellido }}</span>
+                                </div>
+                            </td>
+                            <td>
+                                {% if cita.estado == 'programada' %}
+                                    <span class="status-dot bg-primary"></span><span class="small fw-bold text-primary">Programada</span>
+                                {% elif cita.estado == 'completada' %}
+                                    <span class="status-dot bg-success"></span><span class="small fw-bold text-success">Completada</span>
+                                {% elif cita.estado == 'cancelada' %}
+                                    <span class="status-dot bg-danger"></span><span class="small fw-bold text-danger">Cancelada</span>
+                                {% elif cita.estado == 'confirmada' %}
+                                    <span class="status-dot bg-info"></span><span class="small fw-bold text-info">Confirmada</span>
+                                {% else %}
+                                    <span class="status-dot bg-warning"></span><span class="small fw-bold text-warning">No Show</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <span class="badge {% if cita.duracion_real %}bg-info-subtle text-info{% else %}bg-light text-muted{% endif %} rounded-pill">
+                                    {{ cita.duracion_real or cita.duracion_estimada }} min
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer bg-white border-0 py-3">
+            <div class="text-muted small">Mostrando <strong>{{ citas|length }}</strong> registros según los filtros aplicados.</div>
+        </div>
+    </div>
+    {% else %}
+    <div class="text-center py-5 bg-white rounded-3 shadow-sm mt-4 border">
+        <i class="fas fa-search text-muted opacity-25 mb-3" style="font-size: 3rem;"></i>
+        <h5 class="text-muted fw-bold">Sin resultados para la búsqueda</h5>
+        <p class="small text-muted">Intenta cambiar los rangos de fecha o los filtros de estado.</p>
+        <a href="{{ url_for('reportes.reporte_citas') }}" class="btn btn-sm btn-outline-primary">Ver todos los registros</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

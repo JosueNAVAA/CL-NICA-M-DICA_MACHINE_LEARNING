@@ -1,0 +1,336 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard Clínico - PROYECTOIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Estilos de Dashboard Profesional */
+    .kpi-card {
+        background: #ffffff;
+        border: none;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+    .kpi-icon {
+        width: 45px;
+        height: 45px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1rem;
+        font-size: 1.5rem;
+    }
+    .kpi-value { font-size: 1.75rem; font-weight: 700; color: #1e293b; margin-bottom: 0.25rem; }
+    .kpi-label { font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .ia-badge {
+        font-size: 0.65rem;
+        font-weight: 700;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: #f1f5f9;
+        color: #475569;
+        border: 1px solid #e2e8f0;
+    }
+
+    .alert-priority {
+        border: none;
+        border-left: 4px solid;
+        background: #f8fafc;
+        border-radius: 8px;
+        padding: 12px;
+    }
+
+    /* FullCalendar Customization */
+    #calendar { height: 600px; background: #fff; padding: 10px; border-radius: 12px; }
+    .fc-header-toolbar { font-size: 0.85rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col-md-6">
+        <h2 class="fw-bold text-dark mb-0">Centro de Gestión Clínica</h2>
+        <p class="text-muted small">Resumen operativo generado el {{ now.strftime('%d/%m/%Y %H:%M') }}</p>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <button class="btn btn-white border btn-rounded shadow-sm me-2">
+            <i class="bi bi-download me-1"></i> Reporte Diario
+        </button>
+        <a href="{{ url_for('reportes.dashboard_reportes') }}" class="btn btn-primary btn-rounded shadow-sm">
+            <i class="bi bi-graph-up me-1"></i> Inteligencia de Datos
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="kpi-card">
+            <div class="kpi-icon bg-blue-light text-primary" style="background: #e0f2fe;"><i class="bi bi-people-fill"></i></div>
+            <div class="kpi-value">{{ total_pacientes }}</div>
+            <div class="kpi-label">Pacientes Activos</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card">
+            <div class="kpi-icon bg-green-light text-success" style="background: #dcfce7;"><i class="bi bi-person-check-fill"></i></div>
+            <div class="kpi-value">{{ total_medicos }}</div>
+            <div class="kpi-label">Staff en Turno</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card border-top border-primary border-4">
+            <div class="kpi-icon bg-purple-light text-purple" style="background: #f3e8ff; color: #9333ea;"><i class="bi bi-calendar3"></i></div>
+            <div class="kpi-value">{{ citas_hoy }}</div>
+            <div class="kpi-label">Citas Programadas</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card border-top border-danger border-4">
+            <div class="kpi-icon bg-red-light text-danger" style="background: #fee2e2;"><i class="bi bi-lightning-charge-fill"></i></div>
+            <div class="kpi-value">{{ urgencias_hoy }}</div>
+            <div class="kpi-label">Urgencias Pendientes</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold">Agenda de Consultas (Hoy)</h6>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Sincronizado</span>
+            </div>
+            <div class="card-body">
+                <div id="calendar"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-robot text-primary me-2"></i>Riesgo de Inasistencia</h6>
+                <span class="ia-badge">ML MODEL v1.2</span>
+            </div>
+            <div class="card-body">
+                <div class="alert-priority border-warning mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span class="fw-bold">Juan Pérez</span>
+                        <span class="text-warning fw-bold">85%</span>
+                    </div>
+                    <small class="text-muted d-block mb-2">10:30 AM • Consultorio 4A</small>
+                    <div class="progress" style="height: 4px;">
+                        <div class="progress-bar bg-warning" style="width: 85%"></div>
+                    </div>
+                </div>
+                <div class="alert-priority border-warning mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span class="fw-bold">María Rodríguez</span>
+                        <span class="text-warning fw-bold">72%</span>
+                    </div>
+                    <small class="text-muted d-block mb-2">02:00 PM • Telemedicina</small>
+                    <div class="progress" style="height: 4px;">
+                        <div class="progress-bar bg-warning" style="width: 72%"></div>
+                    </div>
+                </div>
+                <a href="{{ url_for('agenda.optimizar_agenda') }}" class="btn btn-light w-100 btn-sm fw-bold mt-2">Gestionar Agenda</a>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-activity text-danger me-2"></i>Prioridad de Atención</h6>
+            </div>
+            <div class="card-body">
+                <div class="alert-priority border-danger mb-3">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1">
+                            <span class="fw-bold d-block">Carlos López</span>
+                            <small class="text-muted">Ingreso: 08:45 AM</small>
+                        </div>
+                        <span class="badge bg-danger">NIVEL 1</span>
+                    </div>
+                </div>
+                <div class="alert-priority border-info mb-3">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1">
+                            <span class="fw-bold d-block">Ana Martínez</span>
+                            <small class="text-muted">Ingreso: 09:30 AM</small>
+                        </div>
+                        <span class="badge bg-info">NIVEL 3</span>
+                    </div>
+                </div>
+                <a href="{{ url_for('triaje.listar_triajes') }}" class="btn btn-light w-100 btn-sm fw-bold">Panel de Triaje</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-2 mb-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h6 class="fw-bold mb-4">Estado de Consultas</h6>
+                <div style="height: 250px;">
+                    <canvas id="citasChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h6 class="fw-bold mb-4">Distribución por Severidad (Triaje)</h6>
+                <div style="height: 250px;">
+                    <canvas id="urgenciaChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Estilo Global para Chart.js
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = '#64748b';
+
+        // 1. Calendario con Estética Profesional
+        var calendarEl = document.getElementById('calendar');
+        var calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'timeGridDay',
+            locale: 'es',
+            allDaySlot: false,
+            slotMinTime: '07:00:00',
+            slotMaxTime: '19:00:00',
+            slotLabelFormat: { hour: 'numeric', minute: '2-digit', omitZeroMinute: false, meridian: 'short' },
+            events: '/citas/api/eventos',
+            headerToolbar: { left: 'prev,next today', center: 'title', right: 'timeGridDay,timeGridWeek' },
+            eventColor: '#3b82f6',
+            themeSystem: 'bootstrap5'
+        });
+        calendar.render();
+
+        // 2. Gráfico de Citas (Doughnut más elegante)
+        new Chart(document.getElementById('citasChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Prog', 'Conf', 'Compl', 'Canc', 'No-Show'],
+                datasets: [{
+                    data: [25, 40, 30, 3, 2],
+                    backgroundColor: ['#e2e8f0', '#3b82f6', '#10b981', '#ef4444', '#f59e0b'],
+                    borderWidth: 0,
+                    cutout: '75%'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'right', labels: { boxWidth: 12, usePointStyle: true } } }
+            }
+        });
+
+        // 3. Gráfico de Urgencia (Barras Minimalistas)
+        new Chart(document.getElementById('urgenciaChart'), {
+            type: 'bar',
+            data: {
+                labels: ['V-Estable', 'A-Urgente', 'R-Crítico'],
+                datasets: [{
+                    label: 'Pacientes',
+                    data: [65, 25, 10],
+                    backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+                    borderRadius: 8,
+                    barThickness: 30
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { grid: { display: false }, border: { display: false } },
+                    x: { grid: { display: false }, border: { display: false } }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+
+        // --- ACTUALIZACIÓN EN TIEMPO REAL ---
+        const dashboardRT = new DashboardRealtime({ intervalo: 30000 });
+
+        async function actualizarDashboardPrincipal() {
+            try {
+                // Obtener datos de citas próximas
+                const citasResponse = await fetch('/agenda/api/citas-proximas');
+                const citasData = await citasResponse.json();
+
+                // Obtener datos de ocupación de médicos
+                const medicosResponse = await fetch('/agenda/api/medicos-ocupacion');
+                const medicosData = await medicosResponse.json();
+
+                if (citasData.success && medicosData.success) {
+                    // Actualizar contador de citas
+                    const totalCitasHoy = citasData.total;
+                    const elemento = document.querySelector('[data-stat="citas"]');
+                    if (elemento) {
+                        elemento.textContent = totalCitasHoy;
+                    }
+
+                    // Actualizar lista de próximas citas
+                    const tablaCitas = document.getElementById('proximasCitas');
+                    if (tablaCitas) {
+                        const tbody = tablaCitas.querySelector('tbody');
+                        if (tbody && citasData.citas.length > 0) {
+                            tbody.innerHTML = citasData.citas.map((cita, idx) => `
+                                <tr style="animation: slideIn 0.3s ease ${idx * 50}ms">
+                                    <td><small>${cita.hora}</small></td>
+                                    <td><small>${cita.paciente}</small></td>
+                                    <td><small>${cita.medico}</small></td>
+                                    <td><span class="badge bg-primary">${cita.estado}</span></td>
+                                </tr>
+                            `).join('');
+                        }
+                    }
+
+                    // Actualizar estado de médicos
+                    const tablamedicos = document.getElementById('estadoMedicos');
+                    if (tablamedicos) {
+                        const tbody = tablamedicos.querySelector('tbody');
+                        if (tbody && medicosData.medicos.length > 0) {
+                            tbody.innerHTML = medicosData.medicos.map((medico, idx) => `
+                                <tr style="animation: slideIn 0.3s ease ${idx * 50}ms">
+                                    <td><small>${medico.nombre}</small></td>
+                                    <td><small>${medico.especialidad}</small></td>
+                                    <td><small>${medico.citas_hoy}</small></td>
+                                    <td><span class="badge ${medico.estado === 'Ocupado' ? 'bg-warning' : 'bg-success'}">${medico.estado}</span></td>
+                                </tr>
+                            `).join('');
+                        }
+                    }
+
+                    console.log('Dashboard principal actualizado:', new Date().toLocaleTimeString());
+                }
+            } catch (error) {
+                console.error('Error actualizando dashboard:', error);
+            }
+        }
+
+        // Iniciar actualización automática
+        dashboardRT.iniciar(actualizarDashboardPrincipal);
+
+        // Limpiar al salir
+        window.addEventListener('beforeunload', () => {
+            dashboardRT.detener();
+        });
+    });
+</script>
+
+<script src="{{ url_for('static', filename='js/realtime_dashboard.js') }}"></script>
+{% endblock %}

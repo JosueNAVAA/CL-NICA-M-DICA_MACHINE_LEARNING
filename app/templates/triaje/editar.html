@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Triaje - Sistema Clínico{% endblock %}
+
+{% block content %}
+<style>
+    /* Estilos profesionales personalizados */
+    .card { border: none; border-radius: 12px; transition: all 0.3s ease; }
+    .shadow-sm-hover:hover { shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important; }
+    .form-label { font-weight: 600; color: #495057; font-size: 0.9rem; }
+    .input-group-text { background-color: #f8f9fa; border-right: none; }
+    .form-control, .form-select { border-left: none; border-radius: 0 8px 8px 0; }
+    .form-control:focus, .form-select:focus { border-color: #dee2e6; box-shadow: none; background-color: #fff; border-left: 1px solid #dee2e6; }
+
+    /* Colores oficiales de Triaje */
+    .btn-check:checked + .btn-outline-success { background-color: #28a745; color: white; }
+    .btn-check:checked + .btn-outline-info { background-color: #17a2b8; color: white; }
+    .btn-check:checked + .btn-outline-warning { background-color: #ffc107; color: #212529; }
+    .btn-check:checked + .btn-outline-danger { background-color: #dc3545; color: white; }
+    .btn-check:checked + .btn-outline-dark { background-color: #343a40; color: white; }
+
+    .urgency-selector .btn { padding: 12px 8px; font-size: 0.85rem; border-width: 2px; }
+    .section-title { border-bottom: 2px solid #f1f1f1; padding-bottom: 8px; margin-bottom: 20px; color: #2c3e50; font-weight: 700; }
+</style>
+
+<div class="container-fluid py-4">
+    <div class="row align-items-center mb-4">
+        <div class="col-md-8">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb bg-transparent p-0 mb-2">
+                    <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-decoration-none">Inicio</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('triaje.listar') }}" class="text-decoration-none">Triajes</a></li>
+                    <li class="breadcrumb-item active">ID #{{ triaje.id }}</li>
+                </ol>
+            </nav>
+            <h2 class="h3 mb-0 text-gray-800">
+                <span class="badge bg-warning text-dark me-2"><i class="fas fa-edit"></i></span>
+                Editar Evaluación de Triaje
+            </h2>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-body p-4">
+                    <form method="POST" action="{{ url_for('triaje.editar', id=triaje.id) }}">
+
+                        <div class="section-title">
+                            <i class="fas fa-id-card text-primary me-2"></i>Información de Registro
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-7">
+                                <label class="form-label">Paciente Asignado</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-user-injured text-muted"></i></span>
+                                    <select class="form-select" name="paciente_id" required>
+                                        <option value="">Seleccionar paciente...</option>
+                                        {% for p in pacientes %}
+                                        <option value="{{ p.id }}" {% if p.id == triaje.paciente_id %}selected{% endif %}>
+                                            {{ p.apellidos }}, {{ p.nombres }} ({{ p.dni }})
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label">Fecha y Hora de Evaluación</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-calendar-alt text-muted"></i></span>
+                                    <input type="datetime-local" class="form-control" name="fecha_hora"
+                                           value="{{ triaje.fecha_hora|format_datetime }}" required style="border-left: none;">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="section-title">
+                            <i class="fas fa-heartbeat text-danger me-2"></i>Signos Vitales y Parámetros
+                        </div>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-3">
+                                <label class="form-label">Presión Arterial</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-tachometer-alt text-muted"></i></span>
+                                    <input type="text" class="form-control" name="presion_arterial" value="{{ triaje.presion_arterial or '' }}" placeholder="120/80">
+                                </div>
+                                <small class="text-muted">mmHg</small>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Temperatura</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-thermometer-half text-muted"></i></span>
+                                    <input type="number" step="0.1" class="form-control" name="temperatura" value="{{ triaje.temperatura or '' }}">
+                                </div>
+                                <small class="text-muted">°Celsius</small>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Frec. Cardíaca</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-heart text-muted"></i></span>
+                                    <input type="number" class="form-control" name="frecuencia_cardiaca" value="{{ triaje.frecuencia_cardiaca or '' }}">
+                                </div>
+                                <small class="text-muted">LPM</small>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Saturación O₂</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-wind text-muted"></i></span>
+                                    <input type="number" class="form-control" name="saturacion_oxigeno" value="{{ triaje.saturacion_oxigeno or '' }}">
+                                </div>
+                                <small class="text-muted">Porcentaje %</small>
+                            </div>
+                        </div>
+
+                        <div class="section-title">
+                            <i class="fas fa-layer-group text-warning me-2"></i>Categorización de Urgencia
+                        </div>
+
+                        <div class="urgency-selector mb-5">
+                            <div class="row g-2">
+                                <div class="col">
+                                    <input type="radio" class="btn-check" name="nivel_urgencia" value="1" id="urg1" {% if triaje.nivel_urgencia == 1 %}checked{% endif %}>
+                                    <label class="btn btn-outline-success w-100 h-100 d-flex flex-column align-items-center" for="urg1">
+                                        <span class="h4">1</span>
+                                        <small>No Urgente</small>
+                                    </label>
+                                </div>
+                                <div class="col">
+                                    <input type="radio" class="btn-check" name="nivel_urgencia" value="2" id="urg2" {% if triaje.nivel_urgencia == 2 %}checked{% endif %}>
+                                    <label class="btn btn-outline-info w-100 h-100 d-flex flex-column align-items-center" for="urg2">
+                                        <span class="h4">2</span>
+                                        <small>Poco Urgente</small>
+                                    </label>
+                                </div>
+                                <div class="col">
+                                    <input type="radio" class="btn-check" name="nivel_urgencia" value="3" id="urg3" {% if triaje.nivel_urgencia == 3 %}checked{% endif %}>
+                                    <label class="btn btn-outline-warning w-100 h-100 d-flex flex-column align-items-center" for="urg3">
+                                        <span class="h4">3</span>
+                                        <small>Urgente</small>
+                                    </label>
+                                </div>
+                                <div class="col">
+                                    <input type="radio" class="btn-check" name="nivel_urgencia" value="4" id="urg4" {% if triaje.nivel_urgencia == 4 %}checked{% endif %}>
+                                    <label class="btn btn-outline-danger w-100 h-100 d-flex flex-column align-items-center" for="urg4">
+                                        <span class="h4">4</span>
+                                        <small>Muy Urgente</small>
+                                    </label>
+                                </div>
+                                <div class="col">
+                                    <input type="radio" class="btn-check" name="nivel_urgencia" value="5" id="urg5" {% if triaje.nivel_urgencia == 5 %}checked{% endif %}>
+                                    <label class="btn btn-outline-dark w-100 h-100 d-flex flex-column align-items-center" for="urg5">
+                                        <span class="h4">5</span>
+                                        <small>Emergencia</small>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="section-title">
+                            <i class="fas fa-notes-medical text-info me-2"></i>Evaluación y Observaciones
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Síntomas Reportados</label>
+                            <textarea class="form-control" name="sintomas" rows="2" style="border-left: 1px solid #dee2e6; border-radius: 8px;">{{ triaje.sintomas or '' }}</textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Observaciones del Especialista</label>
+                            <textarea class="form-control" name="observaciones" rows="2" style="border-left: 1px solid #dee2e6; border-radius: 8px;">{{ triaje.observaciones or '' }}</textarea>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <button type="button" class="btn btn-link text-muted fw-bold" onclick="history.back()">
+                                Descarta cambios
+                            </button>
+                            <div>
+                                <a href="{{ url_for('triaje.listar') }}" class="btn btn-light px-4 me-2">Listado</a>
+                                <button type="submit" class="btn btn-warning px-5 fw-bold shadow-sm">
+                                    Confirmar Actualización
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 bg-primary text-white mb-4">
+                <div class="card-body p-4 text-center">
+                    <img src="https://ui-avatars.com/api/?name={{ paciente.nombres }}+{{ paciente.apellidos }}&background=fff&color=0d6efd&size=128" class="rounded-circle mb-3 shadow" alt="avatar">
+                    <h4 class="mb-0">{{ paciente.nombres }} {{ paciente.apellidos }}</h4>
+                    <span class="badge bg-white text-primary rounded-pill mb-3 px-3">DNI: {{ paciente.dni }}</span>
+
+                    <div class="row text-start g-2 mt-2">
+                        <div class="col-6"><small class="opacity-75">Edad:</small><br><strong>{{ paciente.edad }} años</strong></div>
+                        <div class="col-6"><small class="opacity-75">Sexo:</small><br><strong>{{ paciente.sexo }}</strong></div>
+                        <div class="col-12 mt-2"><small class="opacity-75">Contacto:</small><br><strong>{{ paciente.telefono }}</strong></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3"><i class="fas fa-history text-muted me-2"></i>Historial Reciente</h6>
+                    {% if triajes_anteriores %}
+                        {% for t in triajes_anteriores %}
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="flex-shrink-0">
+                                <span class="badge rounded-circle p-2 bg-{{ t.nivel_urgencia|urgency_badge }}" style="width: 32px; height: 32px; display: block;"></span>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <div class="small fw-bold">Nivel {{ t.nivel_urgencia }}</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">{{ t.fecha_hora|format_date }}</div>
+                            </div>
+                            <div class="small text-dark fw-bold">{{ t.temperatura }}°</div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted small">No existen registros previos.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

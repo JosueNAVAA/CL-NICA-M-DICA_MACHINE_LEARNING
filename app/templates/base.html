@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Panel Médico | PROYECTOIA{% endblock %}</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --medical-blue: #0f172a;
+            --sidebar-width: 260px;
+            --sidebar-bg: #ffffff;
+            --main-bg: #f8fafc;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--main-bg);
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+
+        /* Sidebar Styling */
+        #sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            background: var(--sidebar-bg);
+            border-right: 1px solid #e2e8f0;
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+
+        .sidebar-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .nav-link {
+            padding: 0.8rem 1.5rem;
+            color: #64748b;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            border-radius: 0;
+            transition: all 0.2s;
+        }
+
+        .nav-link i {
+            font-size: 1.2rem;
+            margin-right: 12px;
+        }
+
+        .nav-link:hover {
+            background-color: #f1f5f9;
+            color: #0d6efd;
+        }
+
+        .nav-link.active {
+            background-color: #eff6ff;
+            color: #2563eb;
+            border-right: 4px solid #2563eb;
+        }
+
+        .sidebar-section-title {
+            padding: 1.5rem 1.5rem 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #94a3b8;
+            letter-spacing: 0.05em;
+        }
+
+        /* Main Content Styling */
+        #content {
+            margin-left: var(--sidebar-width);
+            width: calc(100% - var(--sidebar-width));
+            min-height: 100vh;
+            transition: all 0.3s;
+        }
+
+        .top-navbar {
+            background: #fff;
+            padding: 0.75rem 2rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .main-container {
+            padding: 2rem;
+        }
+
+        /* Card Professional Look */
+        .card {
+            border: none;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border-radius: 12px;
+        }
+
+        /* Utilities */
+        .btn-rounded { border-radius: 8px; }
+
+        @media (max-width: 992px) {
+            #sidebar { margin-left: calc(-1 * var(--sidebar-width)); }
+            #content { margin-left: 0; width: 100%; }
+            #sidebar.active { margin-left: 0; }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <nav id="sidebar">
+        <div class="sidebar-header">
+            <a href="{{ url_for('main.dashboard') }}" class="text-decoration-none d-flex align-items-center">
+                <div class="bg-primary text-white rounded p-2 me-2">
+                    <i class="bi bi-heart-pulse-fill"></i>
+                </div>
+                <span class="h5 mb-0 fw-bold text-dark">PROYECTOIA</span>
+            </a>
+        </div>
+
+        <div class="sidebar-content">
+            <div class="sidebar-section-title">Principal</div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}" href="{{ url_for('main.dashboard') }}">
+                        <i class="bi bi-grid-1x2-fill"></i> Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'pacientes' in request.endpoint %}active{% endif %}" href="{{ url_for('pacientes.listar_pacientes') }}">
+                        <i class="bi bi-people-fill"></i> Pacientes
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'citas' in request.endpoint %}active{% endif %}" href="{{ url_for('citas.listar_citas') }}">
+                        <i class="bi bi-calendar-event-fill"></i> Gestión de Citas
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'triaje' in request.endpoint %}active{% endif %}" href="{{ url_for('triaje.nuevo_triaje') }}">
+                        <i class="bi bi-clipboard2-pulse-fill"></i> Triaje Digital
+                    </a>
+                </li>
+            </ul>
+
+            <div class="sidebar-section-title">Análisis e IA</div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link {% if 'reportes' in request.endpoint %}active{% endif %}" href="{{ url_for('reportes.dashboard_reportes') }}">
+                        <i class="bi bi-bar-chart-line-fill"></i> Reportes Clínicos
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'agenda.dashboard_duracion' in request.endpoint %}active{% endif %}" href="{{ url_for('agenda.dashboard_duracion') }}">
+                        <i class="bi bi-hourglass-split"></i> Regresión Duración
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'agenda.dashboard_noshow' in request.endpoint %}active{% endif %}" href="{{ url_for('agenda.dashboard_noshow') }}">
+                        <i class="bi bi-exclamation-circle-fill"></i> Predicción No-Show
+                    </a>
+                </li>
+            </ul>
+
+            <div class="sidebar-section-title">Configuración</div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link {% if 'medicos' in request.endpoint %}active{% endif %}" href="{{ url_for('medicos.listar_medicos') }}">
+                        <i class="bi bi-person-badge-fill"></i> Staff Médico
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <div id="content">
+        <header class="top-navbar">
+            <button class="btn btn-link text-dark d-lg-none" id="sidebarCollapse">
+                <i class="bi bi-list fs-4"></i>
+            </button>
+
+            <div class="d-none d-md-flex align-items-center">
+                <span class="badge bg-light text-dark border me-3">
+                    <i class="bi bi-clock-history me-1"></i> {{ now.strftime('%d/%m/%Y %H:%M') if now else '' }}
+                </span>
+            </div>
+
+            <div class="d-flex align-items-center">
+                <div class="dropdown">
+                    <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle text-dark" data-bs-toggle="dropdown">
+                        <img src="https://ui-avatars.com/api/?name={{ current_user.nombre }}&background=0D6EFD&color=fff" alt="user" width="32" height="32" class="rounded-circle me-2">
+                        <div class="d-none d-sm-block">
+                            <small class="d-block fw-bold" style="line-height: 1;">{{ current_user.nombre }}</small>
+                            <small class="text-muted" style="font-size: 0.7rem;">{{ current_user.rol | upper }}</small>
+                        </div>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2">
+                        <li><a class="dropdown-item" href="{{ url_for('auth.perfil') }}"><i class="bi bi-person me-2"></i>Mi Perfil</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('auth.perfil') }}"><i class="bi bi-gear me-2"></i>Ajustes</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesión</a></li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm border-0 mb-4" role="alert">
+                            <i class="bi {% if category == 'success' %}bi-check-circle-fill{% else %}bi-exclamation-triangle-fill{% endif %} me-2"></i>
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="main-container py-4 mt-auto">
+            <div class="d-flex flex-column flex-sm-row justify-content-between py-2 border-top">
+                <p class="text-muted small">&copy; 2024 PROYECTOIA v1.0.0. Inteligencia Artificial para la Salud.</p>
+                <ul class="list-unstyled d-flex small">
+                    <li class="ms-3"><a class="link-secondary text-decoration-none" href="#">Soporte</a></li>
+                    <li class="ms-3"><a class="link-secondary text-decoration-none" href="#">Privacidad</a></li>
+                </ul>
+            </div>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/locales/es.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script src="{{ url_for('static', filename='js/realtime_dashboard.js') }}"></script>
+    <script>
+        // Lógica para colapsar sidebar en móviles
+        document.getElementById('sidebarCollapse')?.addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('active');
+        });
+
+        // Tooltip initialization
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl)
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

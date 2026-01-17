@@ -1,0 +1,542 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard Predicción No-Show{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0">📊 Dashboard Predicción No-Show</h1>
+                    <p class="text-muted mt-2">
+                        Identificación de citas en riesgo de inasistencia
+                        <span class="badge bg-success ms-2">
+                            <i class="bi bi-arrow-repeat"></i> Tiempo Real
+                        </span>
+                    </p>
+                </div>
+                <div>
+                    <button class="btn btn-sm btn-outline-secondary me-2" id="btnRefresh" onclick="actualizarDashboardNoShow()">
+                        <i class="fas fa-sync-alt"></i> Actualizar Ahora
+                    </button>
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalConfiguracion">
+                        <i class="fas fa-cog"></i> Configuración
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPIs Estadísticas -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-1 small">Total Citas</p>
+                            <h3 class="mb-0"><span data-noshow-kpi="total">{{ estadisticas.total_citas }}</span></h3>
+                        </div>
+                        <i class="fas fa-calendar-check text-primary" style="font-size: 2rem; opacity: 0.3;"></i>
+                    </div>
+                    <small class="text-success"><i class="fas fa-arrow-up"></i> Últimos 30 días</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-1 small">Tasa de Asistencia</p>
+                            <h3 class="mb-0"><span data-noshow-kpi="asistencia">{{ estadisticas.tasa_asistencia }}</span></h3>
+                        </div>
+                        <i class="fas fa-check-circle text-success" style="font-size: 2rem; opacity: 0.3;"></i>
+                    </div>
+                    <small class="text-info"><i class="fas fa-info-circle"></i> Meta: 95%</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100 border-warning">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-1 small">Tasa de No-Show</p>
+                            <h3 class="mb-0 text-warning"><span data-noshow-kpi="noshow">{{ estadisticas.tasa_noshow }}</span></h3>
+                        </div>
+                        <i class="fas fa-times-circle text-warning" style="font-size: 2rem; opacity: 0.3;"></i>
+                    </div>
+                    <small class="text-danger"><i class="fas fa-arrow-down"></i> Reducir target</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-1 small">No-Shows</p>
+                            <h3 class="mb-0"><span data-noshow-kpi="count">{{ estadisticas.noshow_citas }}</span></h3>
+                        </div>
+                        <i class="fas fa-exclamation-triangle text-danger" style="font-size: 2rem; opacity: 0.3;"></i>
+                    </div>
+                    <small class="text-danger"><i class="fas fa-alert"></i> Requiere acción</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráficos -->
+    <div class="row mb-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom">
+                    <h5 class="mb-0"><i class="fas fa-chart-pie"></i> No-Show por Especialidad</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="chartNoShowEspecialidad"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom">
+                    <h5 class="mb-0"><i class="fas fa-chart-bar"></i> Tasa de Asistencia por Especialidad</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="chartAsistenciaEspecialidad"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Citas en Alto Riesgo -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-exclamation-circle text-danger"></i> Citas en Alto Riesgo
+                    </h5>
+                    <span class="badge bg-danger">{{ citas_riesgo | length }}</span>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="tablaCitasAltoRiesgo">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Paciente</th>
+                                    <th>Especialidad</th>
+                                    <th>Fecha/Hora</th>
+                                    <th>Riesgo</th>
+                                    <th>Probabilidad</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaCitasAltoRiesgoBody">
+                                {% if citas_riesgo %}
+                                    {% for item in citas_riesgo %}
+                                    <tr>
+                                        <td><small>{{ item.cita.paciente.nombre }}</small></td>
+                                        <td><small>{{ item.cita.medico.especialidad if item.cita.medico else 'N/A' }}</small></td>
+                                        <td><small>{{ item.cita.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</small></td>
+                                        <td><span class="badge bg-danger">{{ item.prediccion.porcentaje }}</span></td>
+                                        <td><span class="badge" style="background-color: {% if '🔴' in item.prediccion.riesgo %}#dc3545{% elif '🟡' in item.prediccion.riesgo %}#ffc107{% else %}#28a745{% endif %}">{{ item.prediccion.riesgo }}</span></td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-info" onclick="mostrarDetalles({{ item.cita.id }})">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="6" class="text-center py-4 text-muted">
+                                            <i class="bi bi-info-circle me-2"></i>No hay citas de alto riesgo
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Predictor Manual -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom">
+                    <h5 class="mb-0"><i class="fas fa-magic"></i> Predictor Manual de No-Show</h5>
+                </div>
+                <div class="card-body">
+                    <form id="formPredictorNoShow">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Paciente</label>
+                                <select class="form-select" id="pacienteSelect" required>
+                                    <option value="">Seleccionar paciente...</option>
+                                    {% for paciente in pacientes %}
+                                    <option value="{{ paciente.id }}">{{ paciente.nombre }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Edad</label>
+                                <input type="number" class="form-control" id="edadInput" min="0" max="120" placeholder="Ej: 45">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Faltas Previas</label>
+                                <input type="number" class="form-control" id="faltasInput" min="0" max="10" value="0">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Hora de Cita</label>
+                                <input type="time" class="form-control" id="horaInput">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Día de la Semana</label>
+                                <select class="form-select" id="diaSelect">
+                                    <option>Lunes</option>
+                                    <option>Martes</option>
+                                    <option>Miércoles</option>
+                                    <option>Jueves</option>
+                                    <option>Viernes</option>
+                                    <option>Sábado</option>
+                                    <option>Domingo</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Días de Anticipación</label>
+                                <input type="number" class="form-control" id="diasInput" min="0" max="90" value="7">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-calculator"></i> Predecir No-Show
+                        </button>
+                    </form>
+
+                    <!-- Resultado -->
+                    <div id="resultadoPrediccion" class="mt-4" style="display: none;">
+                        <div class="alert alert-dismissible fade show" role="alert" id="alertaResultado">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h5>Resultado de Predicción</h5>
+                                    <h3 id="probabilidadResultado" class="text-primary mb-2">--</h3>
+                                    <p id="riesgoResultado" class="mb-2">--</p>
+                                    <p id="confianzaResultado" class="text-muted small">--</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>Recomendaciones:</h6>
+                                    <ul id="recomendacionesResultado" class="mb-0">
+                                    </ul>
+                                </div>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Estadísticas por Especialidad -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom">
+                    <h5 class="mb-0"><i class="fas fa-hospital"></i> Por Especialidad</h5>
+                </div>
+                <div class="card-body" style="max-height: 500px; overflow-y: auto;">
+                    {% for esp in estadisticas.por_especialidad %}
+                    <div class="mb-3 pb-3 border-bottom">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong>{{ esp.especialidad }}</strong>
+                            <span class="badge bg-secondary">{{ esp.total }}</span>
+                        </div>
+                        <small class="text-muted d-block">
+                            No-shows: {{ esp.noshow }} | Tasa: <strong>{{ esp.tasa }}</strong>
+                        </small>
+                        <div class="progress mt-2" style="height: 6px;">
+                            <div class="progress-bar bg-danger" style="width: {{ (esp.noshow / esp.total * 100) if esp.total > 0 else 0 }}%"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Detalles -->
+<div class="modal fade" id="modalDetalles" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Detalles de Predicción No-Show</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="detallesContent">
+                <!-- Contenido dinámico -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary">
+                    <i class="fas fa-phone"></i> Llamar
+                </button>
+                <button type="button" class="btn btn-secondary">
+                    <i class="fas fa-sms"></i> Enviar SMS
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Datos desde servidor
+    const estadisticas = {{ estadisticas_json | tojson }};
+    const pacientesData = {{ pacientes_data | tojson }};
+
+    // Gráfico 1: No-Show por Especialidad
+    const ctxNoShow = document.getElementById('chartNoShowEspecialidad').getContext('2d');
+    new Chart(ctxNoShow, {
+        type: 'doughnut',
+        data: {
+            labels: estadisticas.por_especialidad.map(e => e.especialidad),
+            datasets: [{
+                data: estadisticas.por_especialidad.map(e => parseInt(e.noshow)),
+                backgroundColor: [
+                    '#dc3545', '#fd7e14', '#ffc107', '#28a745', '#17a2b8',
+                    '#6f42c1', '#e83e8c', '#20c997'
+                ],
+                borderColor: 'white',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+
+    // Gráfico 2: Tasa de Asistencia
+    const ctxAsistencia = document.getElementById('chartAsistenciaEspecialidad').getContext('2d');
+    new Chart(ctxAsistencia, {
+        type: 'bar',
+        data: {
+            labels: estadisticas.por_especialidad.map(e => e.especialidad),
+            datasets: [{
+                label: 'Tasa de Asistencia (%)',
+                data: estadisticas.por_especialidad.map(e => 100 - parseFloat(e.tasa)),
+                backgroundColor: '#28a745',
+                borderRadius: 5
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            }
+        }
+    });
+
+    // Cargar datos de paciente al seleccionar
+    document.getElementById('pacienteSelect').addEventListener('change', function() {
+        const pacienteId = parseInt(this.value);
+        
+        if (pacienteId && pacientesData[pacienteId]) {
+            const paciente = pacientesData[pacienteId];
+            document.getElementById('edadInput').value = paciente.edad || 40;
+            document.getElementById('faltasInput').value = paciente.faltas_previas || 0;
+        } else {
+            document.getElementById('edadInput').value = 40;
+            document.getElementById('faltasInput').value = 0;
+        }
+    });
+
+    // Predictor Manual
+    document.getElementById('formPredictorNoShow').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const boton = e.target.querySelector('button[type="submit"]');
+        boton.disabled = true;
+        boton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Procesando...';
+
+        const datos = {
+            edad: parseInt(document.getElementById('edadInput').value) || 40,
+            faltas_previas: parseInt(document.getElementById('faltasInput').value) || 0,
+            hora: document.getElementById('horaInput').value || '12:00',
+            dia_semana: document.getElementById('diaSelect').value,
+            dias_anticipacion: parseInt(document.getElementById('diasInput').value) || 7,
+            temperatura: 25
+        };
+
+        try {
+            const response = await fetch('/agenda/predecir-noshow', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(datos)
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const resultado = await response.json();
+
+            if (resultado.error) {
+                alert('Error: ' + resultado.error);
+                return;
+            }
+
+            if (resultado.probabilidad_noshow !== undefined) {
+                // Actualizar resultado
+                document.getElementById('probabilidadResultado').textContent = resultado.porcentaje || '0%';
+                
+                const alertaColor = resultado.riesgo && resultado.riesgo.includes('🔴') ? 'danger' : 
+                                   resultado.riesgo && resultado.riesgo.includes('🟡') ? 'warning' : 'success';
+                document.getElementById('alertaResultado').className = `alert alert-${alertaColor} alert-dismissible fade show`;
+                
+                document.getElementById('riesgoResultado').innerHTML = `<strong>Riesgo: ${resultado.riesgo || 'Desconocido'}</strong>`;
+                document.getElementById('confianzaResultado').textContent = `Confianza: ${resultado.confianza || 0}%`;
+                
+                const recList = document.getElementById('recomendacionesResultado');
+                if (resultado.recomendaciones && resultado.recomendaciones.length > 0) {
+                    recList.innerHTML = resultado.recomendaciones
+                        .map(rec => `<li class="mb-2">${rec}</li>`)
+                        .join('');
+                } else {
+                    recList.innerHTML = '<li>Sin recomendaciones especiales</li>';
+                }
+                
+                document.getElementById('resultadoPrediccion').style.display = 'block';
+            } else {
+                alert('Respuesta inesperada del servidor');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Error al procesar predicción: ' + error.message);
+        } finally {
+            boton.disabled = false;
+            boton.innerHTML = '<i class="fas fa-calculator"></i> Predecir No-Show';
+        }
+    });
+
+    function mostrarDetalles(citaId) {
+        // Implementar modal con detalles
+        console.log('Mostrando detalles de cita:', citaId);
+        new bootstrap.Modal(document.getElementById('modalDetalles')).show();
+    }
+
+    // --- ACTUALIZACIÓN EN TIEMPO REAL ---
+    let intervaloActualizacionNoShow = null;
+
+    async function actualizarDashboardNoShow() {
+        try {
+            const btn = document.getElementById('btnRefresh');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Actualizando...';
+            }
+
+            const response = await fetch('/agenda/api/noshow-stats');
+            const data = await response.json();
+
+            if (data.success) {
+                // Actualizar KPIs con valores correctos
+                const totalCitas = document.querySelector('[data-noshow-kpi="total"]');
+                const tasaAsistencia = document.querySelector('[data-noshow-kpi="asistencia"]');
+                const tasaNoshow = document.querySelector('[data-noshow-kpi="noshow"]');
+                const countNoshow = document.querySelector('[data-noshow-kpi="count"]');
+                
+                if (totalCitas) totalCitas.textContent = data.total_citas;
+                if (tasaAsistencia) tasaAsistencia.textContent = data.tasa_asistencia.toFixed(1) + '%';
+                if (tasaNoshow) tasaNoshow.textContent = data.tasa_noshow.toFixed(1) + '%';
+                if (countNoshow) countNoshow.textContent = data.alto_riesgo_count;
+
+                // Actualizar tabla de citas alto riesgo
+                const tablaCuerpo = document.getElementById('tablaCitasAltoRiesgoBody');
+                if (tablaCuerpo) {
+                    if (data.citas_alto_riesgo && data.citas_alto_riesgo.length > 0) {
+                        tablaCuerpo.innerHTML = data.citas_alto_riesgo.map((cita, idx) => `
+                            <tr style="animation: slideIn 0.3s ease ${idx * 50}ms">
+                                <td><small>${cita.paciente}</small></td>
+                                <td><small>${cita.especialidad}</small></td>
+                                <td><small>${cita.fecha_hora}</small></td>
+                                <td><span class="badge bg-danger">${cita.probabilidad}%</span></td>
+                                <td><span class="badge ${cita.riesgo.includes('🔴') ? 'bg-danger' : 'bg-warning'}">${cita.riesgo}</span></td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary" onclick="mostrarDetalles(${cita.id})">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        `).join('');
+                    } else {
+                        tablaCuerpo.innerHTML = '<tr><td colspan="6" class="text-center py-4"><i class="bi bi-check-circle-fill text-success"></i> No hay citas en alto riesgo</td></tr>';
+                    }
+                }
+
+                console.log('Dashboard No-Show actualizado:', data.timestamp);
+            }
+
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-sync-alt"></i> Actualizar Ahora';
+            }
+        } catch (error) {
+            console.error('Error al actualizar No-Show:', error);
+            const btn = document.getElementById('btnRefresh');
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-sync-alt"></i> Actualizar Ahora';
+            }
+        }
+    }
+
+    // Iniciar actualización automática cada 30 segundos
+    function iniciarActualizacionAutomaticaNoShow() {
+        if (intervaloActualizacionNoShow) clearInterval(intervaloActualizacionNoShow);
+        
+        actualizarDashboardNoShow(); // Primera actualización inmediata
+        intervaloActualizacionNoShow = setInterval(actualizarDashboardNoShow, 30000); // Cada 30s
+    }
+
+    // Iniciar cuando cargue la página
+    document.addEventListener('DOMContentLoaded', iniciarActualizacionAutomaticaNoShow);
+
+    // Limpiar al salir de la página
+    window.addEventListener('beforeunload', () => {
+        if (intervaloActualizacionNoShow) clearInterval(intervaloActualizacionNoShow);
+    });
+</script>
+
+<style>
+    .card {
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1) !important;
+    }
+    
+    .badge {
+        padding: 0.35rem 0.65rem;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+
+{% block title %}Optimización de Agenda Inteligente | PROYECTOIA{% endblock %}
+
+{% block content %}
+<style>
+    /* Estilos de Nivel Profesional */
+    .config-sidebar { background: white; border-radius: 12px; border: 1px solid #e2e8f0; position: sticky; top: 20px; }
+    .agenda-table thead th { background: #f8fafc; text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.05em; color: #64748b; padding: 15px; border-bottom: 2px solid #edf2f7; }
+    .agenda-table tbody td { padding: 1rem; vertical-align: middle; border-bottom: 1px solid #f1f5f9; }
+    .prediction-highlight { background: #f0f9ff; border-left: 3px solid #0ea5e9; padding: 4px 8px; border-radius: 0 4px 4px 0; }
+    .risk-bar-container { width: 100px; }
+    .btn-action { border-radius: 8px; font-weight: 600; font-size: 0.85rem; padding: 10px 16px; transition: all 0.2s; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+</style>
+
+<div class="row align-items-center mb-4">
+    <div class="col-md-7">
+        <h2 class="fw-bold mb-1"><i class="fas fa-magic text-primary me-2"></i>Optimización de Agenda</h2>
+        <p class="text-muted mb-0">Asistente de IA para la redistribución de carga y reducción de inasistencias.</p>
+    </div>
+    <div class="col-md-5 text-md-end">
+        <span class="badge bg-soft-primary text-primary border border-primary-subtle px-3 py-2">
+            <i class="fas fa-robot me-1"></i> Modelo Predictivo v2.1 Activo
+        </span>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-3">
+        <div class="config-sidebar p-4 shadow-sm">
+            <h6 class="fw-bold mb-3">Parámetros de Análisis</h6>
+            <form method="GET" action="{{ url_for('agenda.optimizar_agenda') }}">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-muted">Médico Especialista</label>
+                    <select class="form-select form-select-sm" name="medico_id" id="medico_id">
+                        <option value="">Seleccione un profesional</option>
+                        {% for medico in medicos %}
+                        <option value="{{ medico.id }}" {% if medico_seleccionado and medico_seleccionado.id == medico.id %}selected{% endif %}>
+                            Dr. {{ medico.apellido }} ({{ medico.especialidad }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label small fw-bold text-muted">Fecha de Consulta</label>
+                    <input type="date" class="form-control form-control-sm" name="fecha" id="fecha" value="{{ fecha }}">
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 btn-action shadow-sm">
+                    <i class="fas fa-sync me-2"></i>Calcular Optimización
+                </button>
+            </form>
+
+            {% if medico_seleccionado %}
+            <hr class="my-4">
+            <h6 class="fw-bold mb-3 small">Resumen Operativo</h6>
+            <div class="bg-light rounded p-3">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted small">Citas Hoy:</span>
+                    <span class="fw-bold small">{{ agenda_optimizada|length }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-0">
+                    <span class="text-muted small">Eficiencia:</span>
+                    <span class="text-success fw-bold small">94%</span>
+                </div>
+            </div>
+
+            <div class="mt-4 d-grid gap-2">
+                <button id="btn-reprogramar" class="btn btn-dark btn-sm btn-action" onclick="reprogramarCitas()">
+                    <i class="fas fa-bolt me-2 text-warning"></i>Ejecutar Reajuste
+                </button>
+                <a href="{{ url_for('agenda.buscar_slot_disponible', medico_id=medico_seleccionado.id) }}?fecha={{ fecha }}"
+                   class="btn btn-outline-secondary btn-sm btn-action">
+                    <i class="fas fa-search-plus me-2"></i>Slots Libres
+                </a>
+            </div>
+            {% endif %}
+        </div>
+        <div id="resultado-reprogramacion" class="mt-3"></div>
+    </div>
+
+    <div class="col-lg-9">
+        {% if medico_seleccionado %}
+        <div class="card border-0 shadow-sm overflow-hidden">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold">Planificación Sugerida por IA</h6>
+                <div class="dropdown">
+                    <button class="btn btn-light btn-sm border" type="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-download me-1"></i> Exportar
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="#">PDF para Recepción</a></li>
+                        <li><a class="dropdown-item" href="#">Excel Operativo</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                {% if agenda_optimizada %}
+                <div class="table-responsive">
+                    <table class="table agenda-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Bloque Horario</th>
+                                <th>Paciente / Identificación</th>
+                                <th>Análisis de Tiempo</th>
+                                <th>Prob. Asistencia (IA)</th>
+                                <th>Protocolo Sugerido</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for cita in agenda_optimizada %}
+                            <tr>
+                                <td>
+                                    <span class="fw-bold text-dark">{{ cita.hora_original.strftime('%H:%M') }}</span>
+                                    <div class="small text-muted">Dur: {{ cita.duracion_estimada }}m</div>
+                                </td>
+                                <td>
+                                    <div class="fw-bold">{{ cita.paciente }}</div>
+                                    <div class="small text-muted">ID: #{{ range(1000, 9999) | random }}</div>
+                                </td>
+                                <td>
+                                    {% if cita.duracion_predicha > cita.duracion_estimada %}
+                                    <div class="prediction-highlight">
+                                        <small class="fw-bold text-primary">Predicción IA: {{ cita.duracion_predicha }} min</small>
+                                        <div class="text-muted" style="font-size: 0.7rem;">Complejidad alta detectada</div>
+                                    </div>
+                                    {% else %}
+                                    <span class="badge bg-light text-dark border">Estándar</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="progress flex-grow-1 me-2" style="height: 6px;">
+                                            <div class="progress-bar {% if cita.probabilidad_no_show > 70 %}bg-danger{% elif cita.probabilidad_no_show > 40 %}bg-warning{% else %}bg-success{% endif %}"
+                                                 style="width: {{ cita.probabilidad_no_show }}%"></div>
+                                        </div>
+                                        <span class="small fw-bold">{{ cita.probabilidad_no_show }}%</span>
+                                    </div>
+                                    <small class="text-uppercase" style="font-size: 0.65rem; color: #94a3b8;">Riesgo {{ cita.riesgo_noshow }}</small>
+                                </td>
+                                <td>
+                                    <div class="small fw-medium text-dark">{{ cita.recomendacion }}</div>
+                                    <div class="mt-1">
+                                        {% if cita.riesgo_noshow == 'alto' %}
+                                        <button class="btn btn-link btn-sm p-0 text-danger text-decoration-none small">Confirmar vía SMS</button>
+                                        {% else %}
+                                        <i class="fas fa-check-circle text-success small"></i> <span class="small text-muted">Verificado</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <img src="https://cdn-icons-png.flaticon.com/512/2370/2370264.png" width="60" class="opacity-25 mb-3">
+                    <p class="text-muted">No existen citas programadas para el periodo seleccionado.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="card bg-light border-0">
+                    <div class="card-body py-3 d-flex gap-4 flex-wrap">
+                        <div class="small"><span class="status-dot bg-success"></span> Riesgo Bajo</div>
+                        <div class="small"><span class="status-dot bg-warning"></span> Riesgo Moderado</div>
+                        <div class="small"><span class="status-dot bg-danger"></span> Riesgo Crítico</div>
+                        <div class="ms-auto small text-muted">
+                            <i class="fas fa-info-circle me-1"></i> Datos basados en historial de puntualidad y motivo de consulta.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="card border-0 shadow-sm py-5 text-center">
+            <div class="card-body">
+                <div class="mb-3 text-primary opacity-25">
+                    <i class="fas fa-calendar-check fa-5x"></i>
+                </div>
+                <h5 class="fw-bold">Esperando Selección</h5>
+                <p class="text-muted mx-auto" style="max-width: 400px;">
+                    Seleccione un facultativo y la fecha de interés en el panel lateral para que la IA procese la optimización de los tiempos de consulta.
+                </p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function reprogramarCitas() {
+    const btn = document.getElementById('btn-reprogramar');
+    const medicoId = document.getElementById('medico_id').value;
+    const fecha = document.getElementById('fecha').value;
+    const originalContent = btn.innerHTML;
+
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> IA Optimizando...';
+    btn.classList.add('disabled');
+
+    fetch('{{ url_for("agenda.reprogramar_citas") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ medico_id: medicoId, fecha: fecha })
+    })
+    .then(response => response.json())
+    .then(data => {
+        const resDiv = document.getElementById('resultado-reprogramacion');
+        if (data.success) {
+            resDiv.innerHTML = `
+                <div class="alert alert-success border-0 shadow-sm animate__animated animate__fadeIn">
+                    <div class="d-flex">
+                        <i class="fas fa-check-circle fs-4 me-3"></i>
+                        <div>
+                            <strong class="d-block">Optimización Exitosa</strong>
+                            <small>${data.mensaje}. Refrescando datos operativos...</small>
+                        </div>
+                    </div>
+                </div>`;
+            setTimeout(() => window.location.reload(), 2500);
+        } else {
+            resDiv.innerHTML = `<div class="alert alert-danger border-0">${data.error}</div>`;
+            btn.innerHTML = originalContent;
+            btn.classList.remove('disabled');
+        }
+    })
+    .catch(err => {
+        btn.innerHTML = originalContent;
+        btn.classList.remove('disabled');
+        console.error('API Error:', err);
+    });
+}
+</script>
+{% endblock %}

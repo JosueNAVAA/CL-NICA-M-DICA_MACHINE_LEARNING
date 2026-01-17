@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block title %}Directorio de Especialistas | PROYECTOIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Tarjetas de Estadísticas */
+    .stat-card { border: none; border-radius: 12px; transition: transform 0.2s; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+    .stat-card:hover { transform: translateY(-5px); }
+    .stat-icon { width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+
+    /* Estilos de Tabla */
+    .table-clinical { background: white; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; }
+    .table-clinical thead th { background: #f8fafc; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; border-bottom: 2px solid #f1f5f9; padding: 1rem; }
+
+    /* Avatares y Badges */
+    .med-avatar { width: 38px; height: 38px; border-radius: 50%; background: #e0e7ff; color: #4338ca; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; border: 2px solid #fff; }
+    .badge-status { padding: 0.4em 0.8em; border-radius: 50rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; }
+    .bg-soft-success { background-color: #dcfce7; color: #15803d; }
+    .bg-soft-danger { background-color: #fee2e2; color: #b91c1c; }
+    .bg-soft-primary { background-color: #e0e7ff; color: #4338ca; }
+    .bg-soft-warning { background-color: #fef3c7; color: #b45309; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col-md-6">
+        <h2 class="fw-bold text-dark mb-1">Cuerpo Facultativo</h2>
+        <p class="text-muted small mb-0">Gestión de especialistas y disponibilidad operativa del centro.</p>
+    </div>
+    <div class="col-md-6 text-md-end mt-3 mt-md-0">
+        <a href="{{ url_for('medicos.nuevo_medico') }}" class="btn btn-primary px-4 shadow-sm fw-bold">
+            <i class="bi bi-person-plus-fill me-2"></i>Registrar Especialista
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card stat-card">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon bg-soft-success me-3"><i class="bi bi-shield-check"></i></div>
+                <div>
+                    <h6 class="text-muted small mb-1 fw-bold text-uppercase">Staff Activo</h6>
+                    <h3 class="mb-0 fw-bold">{{ medicos|selectattr('activo')|list|length }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon bg-soft-primary me-3"><i class="bi bi-grid-1x2"></i></div>
+                <div>
+                    <h6 class="text-muted small mb-1 fw-bold text-uppercase">Especialidades</h6>
+                    <h3 class="mb-0 fw-bold">{{ medicos|map(attribute='especialidad')|unique|list|length }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon bg-soft-warning me-3"><i class="bi bi-brightness-high"></i></div>
+                <div>
+                    <h6 class="text-muted small mb-1 fw-bold text-uppercase">Turno Matutino</h6>
+                    <h3 class="mb-0 fw-bold">
+                        {% set count = namespace(value=0) %}
+                        {% for m in medicos %}
+                            {% if m.horario_inicio.strftime('%H')|int < 12 %}
+                                {% set count.value = count.value + 1 %}
+                            {% endif %}
+                        {% endfor %}
+                        {{ count.value }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card table-clinical shadow-sm border-0">
+            <div class="card-header bg-white py-3 border-bottom-0 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-list-stars me-2 text-primary"></i>Directorio Médico</h6>
+                <span class="badge bg-light text-muted border fw-normal">{{ medicos|length }} total</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    {% if medicos %}
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">Facultativo</th>
+                                <th>Especialidad</th>
+                                <th>Jornada</th>
+                                <th>Estatus</th>
+                                <th class="text-end pe-4">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for medico in medicos %}
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <div class="med-avatar me-3">{{ medico.nombre[0] }}{{ medico.apellido[0] }}</div>
+                                        <div>
+                                            <div class="fw-bold text-dark">{{ medico.nombre }} {{ medico.apellido }}</div>
+                                            <div class="text-muted" style="font-size: 0.75rem;">{{ medico.email }}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="badge bg-light text-primary border px-2 py-1">{{ medico.especialidad }}</span></td>
+                                <td>
+                                    <div class="small fw-medium">{{ medico.horario_inicio.strftime('%H:%M') }} - {{ medico.horario_fin.strftime('%H:%M') }}</div>
+                                    <div class="text-muted" style="font-size: 0.7rem;">Lunes a Viernes</div>
+                                </td>
+                                <td>
+                                    {% if medico.activo %}
+                                    <span class="badge-status bg-soft-success">ACTIVO</span>
+                                    {% else %}
+                                    <span class="badge-status bg-soft-danger">INACTIVO</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="btn-group shadow-sm">
+                                        <a href="{{ url_for('citas.listar_citas', medico_id=medico.id) }}" class="btn btn-sm btn-white border" title="Consultar Agenda">
+                                            <i class="bi bi-calendar3"></i>
+                                        </a>
+                                        <a href="{{ url_for('medicos.editar_medico', id=medico.id) }}" class="btn btn-sm btn-white border" title="Editar Perfil">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                        <form action="{{ url_for('medicos.eliminar_medico', id=medico.id) }}" method="POST" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-white border text-danger" onclick="return confirm('¿Archivar registro de este facultativo?');">
+                                                <i class="bi bi-archive"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <div class="p-5 text-center text-muted">
+                        <i class="bi bi-people fs-1 opacity-25"></i>
+                        <p class="mt-3">No hay médicos registrados en el sistema.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm" style="border-radius: 12px;">
+            <div class="card-header bg-white py-3 border-bottom-0">
+                <h6 class="mb-0 fw-bold text-dark">Distribución de Servicios</h6>
+            </div>
+            <div class="card-body">
+                <div style="position: relative; height:280px;">
+                    <canvas id="especialidadesChart"></canvas>
+                </div>
+                <div class="mt-4 p-3 bg-light rounded-3">
+                    <p class="small text-muted mb-0">
+                        <i class="bi bi-info-circle me-1 text-primary"></i>
+                        Distribución porcentual de especialistas para balance de carga operativa.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('especialidadesChart').getContext('2d');
+
+    // Extracción de datos para Chart.js
+    const counts = {};
+    {% for m in medicos %}
+        counts['{{ m.especialidad }}'] = (counts['{{ m.especialidad }}'] || 0) + 1;
+    {% endfor %}
+
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(counts),
+            datasets: [{
+                data: Object.values(counts),
+                backgroundColor: ['#4338ca', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'],
+                hoverOffset: 12,
+                borderWidth: 2,
+                borderColor: '#ffffff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        usePointStyle: true,
+                        padding: 20,
+                        font: { size: 11, family: "'Inter', sans-serif" }
+                    }
+                }
+            },
+            cutout: '75%'
+        }
+    });
+});
+</script>
+{% endblock %}
